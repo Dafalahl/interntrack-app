@@ -1,0 +1,214 @@
+import 'dart:math';
+
+String uuidV4() {
+  final rnd = Random.secure();
+  final bytes = List<int>.generate(16, (_) => rnd.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  String hex(int n) => n.toRadixString(16).padLeft(2, '0');
+  final h = bytes.map(hex).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+class AppUser {
+  const AppUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.role,
+  });
+
+  final int id;
+  final String name;
+  final String email;
+  final String role;
+
+  bool get isStudent => role == 'mahasiswa';
+  bool get isProvider => role == 'penyedia';
+
+  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
+        id: (j['id'] as num).toInt(),
+        name: j['name'] as String,
+        email: j['email'] as String,
+        role: j['role'] as String,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'role': role,
+      };
+}
+
+class JobPosting {
+  const JobPosting({
+    required this.id,
+    required this.providerId,
+    required this.title,
+    required this.description,
+    required this.quota,
+    required this.status,
+    this.providerName,
+    this.clientRef,
+  });
+
+  final int id;
+  final int providerId;
+  final String title;
+  final String description;
+  final int quota;
+  final String status;
+  final String? providerName;
+  final String? clientRef;
+
+  factory JobPosting.fromJson(Map<String, dynamic> j) {
+    final provider = j['provider'];
+    return JobPosting(
+      id: (j['id'] as num).toInt(),
+      providerId: (j['provider_id'] as num).toInt(),
+      title: j['title'] as String,
+      description: j['description'] as String,
+      quota: (j['quota'] as num).toInt(),
+      status: (j['status'] as String?) ?? 'open',
+      providerName: provider is Map<String, dynamic> ? provider['name'] as String? : null,
+      clientRef: j['client_ref'] as String?,
+    );
+  }
+}
+
+class JobApplication {
+  const JobApplication({
+    required this.id,
+    required this.jobId,
+    required this.studentId,
+    required this.status,
+    this.clientRef,
+    this.note,
+    this.appliedAt,
+    this.job,
+  });
+
+  final int id;
+  final int jobId;
+  final int studentId;
+  final String status;
+  final String? clientRef;
+  final String? note;
+  final DateTime? appliedAt;
+  final JobPosting? job;
+
+  factory JobApplication.fromJson(Map<String, dynamic> j) {
+    final rawJob = j['job'];
+    final rawApplied = j['applied_at'] as String?;
+    return JobApplication(
+      id: (j['id'] as num).toInt(),
+      jobId: (j['job_id'] as num).toInt(),
+      studentId: (j['student_id'] as num).toInt(),
+      status: j['status'] as String,
+      clientRef: j['client_ref'] as String?,
+      note: j['note'] as String?,
+      appliedAt: rawApplied != null ? DateTime.tryParse(rawApplied) : null,
+      job: rawJob is Map<String, dynamic> ? JobPosting.fromJson(rawJob) : null,
+    );
+  }
+}
+
+enum PendingKind { applyJob, createJob }
+
+class PendingAction {
+  PendingAction({
+    required this.kind,
+    required this.title,
+    required this.payload,
+    String? clientRef,
+    DateTime? createdAt,
+    this.jobId,
+    this.lastError,
+  })  : clientRef = clientRef ?? uuidV4(),
+        createdAt = createdAt ?? DateTime.now();
+
+  factory PendingAction.apply({
+    required int jobId,
+    required String jobTitle,
+    String? note,
+    String? clientRef,
+  }) {
+    final ref = clientRef ?? uuidV4();
+    return PendingAction(
+      kind: PendingKind.applyJob,
+      jobId: jobId,
+      title: 'Lamar: $jobTitle',
+      clientRef: ref,
+      payload: {
+        'client_ref': ref,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+    );
+  }
+
+  factory PendingAction.createJob({
+    required String title,
+    required String description,
+    required int quota,
+    String? clientRef,
+  }) {
+    final ref = clientRef ?? uuidV4();
+    return PendingAction(
+      kind: PendingKind.createJob,
+      title: 'Lowongan: $title',
+      clientRef: ref,
+      payload: {
+        'title': title,
+        'description': description,
+        'quota': quota,
+        'client_ref': ref,
+      },
+    );
+  }
+
+  final PendingKind kind;
+  final int? jobId;
+  final String title;
+  final Map<String, dynamic> payload;
+  final String clientRef;
+  final DateTime createdAt;
+  String? lastError;
+
+  factory PendingAction.fromJson(Map<String, dynamic> j) => PendingAction(
+        kind: PendingKind.values.byName(j['kind'] as String),
+        jobId: (j['job_id'] as num?)?.toInt(),
+        title: j['title'] as String,
+        payload: Map<String, dynamic>.from(j['payload'] as Map),
+        clientRef: j['client_ref'] as String,
+        createdAt: DateTime.parse(j['created_at'] as String),
+        lastError: j['last_error'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind.name,
+        'job_id': jobId,
+        'title': title,
+        'payload': payload,
+        'client_ref': clientRef,
+        'created_at': createdAt.toIso8601String(),
+        'last_error': lastError,
+      };
+}
+
+class Fetched<T> {
+  const Fetched(this.data, {this.fromCache = false, this.savedAt});
+  final T data;
+  final bool fromCache;
+  final DateTime? savedAt;
+}
+
+enum SubmitOutcome { created, alreadyRecorded, queued }
+
+class SyncReport {
+  int sent = 0;
+  int alreadyRecorded = 0;
+  int failed = 0;
+  int remaining = 0;
+  bool offline = false;
+}

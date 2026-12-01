@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../state/applications_controller.dart';
+import '../state/jobs_controller.dart';
+
+class JobFormPage extends StatefulWidget {
+  const JobFormPage({super.key});
+
+  @override
+  State<JobFormPage> createState() => _JobFormPageState();
+}
+
+class _JobFormPageState extends State<JobFormPage> {
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _quotaCtrl = TextEditingController(text: '2');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<JobsController>().clearFormErrors();
+    });
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    _quotaCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final jobs = context.read<JobsController>();
+    final apps = context.read<ApplicationsController>();
+
+    final (outcome, msg) = await jobs.createJob(
+      title: _titleCtrl.text,
+      description: _descCtrl.text,
+      quotaText: _quotaCtrl.text,
+    );
+
+    if (!mounted) return;
+
+    if (outcome != null) {
+      await apps.refreshQueue();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      Navigator.pop(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final jobs = context.watch<JobsController>();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Buat Lowongan Magang')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _titleCtrl,
+              decoration: InputDecoration(
+                labelText: 'Judul Posisi',
+                border: const OutlineInputBorder(),
+                errorText: jobs.fieldErrors['title'],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descCtrl,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: 'Deskripsi Singkat',
+                border: const OutlineInputBorder(),
+                errorText: jobs.fieldErrors['description'],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _quotaCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Kuota',
+                border: const OutlineInputBorder(),
+                errorText: jobs.fieldErrors['quota'],
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: jobs.submitting ? null : _submit,
+              child: jobs.submitting
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Simpan Lowongan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

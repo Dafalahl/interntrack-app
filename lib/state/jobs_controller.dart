@@ -1,0 +1,93 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/api_exception.dart';
+import '../data/interntrack_repository.dart';
+import '../data/models.dart';
+import 'ui_state.dart';
+
+class JobsController extends ChangeNotifier {
+  JobsController(this._repo);
+
+  final InternTrackRepository _repo;
+
+  UiState<List<JobPosting>> state = const Idle();
+  bool submitting = false;
+  Map<String, String> fieldErrors = {};
+
+  List<JobPosting>? get _current => switch (state) {
+        Success(:final data) => data,
+        Loading(:final previous) => previous,
+        Failure(:final previous) => previous,
+        Idle() => null,
+      };
+
+  Future<void> load() async {
+    state = Loading(previous: _current);
+    notifyListeners();
+
+    try {
+      final fetched = await _repo.jobs();
+      state = Success(
+        fetched.data,
+        fromCache: fetched.fromCache,
+        savedAt: fetched.savedAt,
+      );
+    } on ApiException catch (e) {
+      state = Failure(e.message, previous: _current);
+    }
+    notifyListeners();
+  }
+
+  void clearFormErrors() {
+    if (fieldErrors.isNotEmpty) {
+      fieldErrors = {};
+      notifyListeners();
+    }
+  }
+
+  Future<(SubmitOutcome?, String)> createJob({
+    required String title,
+    required String description,
+    required String quotaText,
+  }) async {
+    if (submitting) return (null, 'Sedang mengirim...');
+    submitting = true;
+    fieldErrors = {};
+    notifyListeners();
+
+    final parsedQuota = int.tryParse(quotaText.trim()) ?? 0;
+
+    try {
+      final draft = PendingAction.createJob(
+        title: title.trim(),
+        description: description.trim(),
+        quota: parsedQuota,
+      );
+      final outcome = await _repo.submitAction(draft);
+      final msg = switch (outcome) {
+        SubmitOutcome.created => 'Lowongan berhasil dibuat.',
+        SubmitOutcome.alreadyRecorded => 'Lowongan sudah tercatat.',
+        SubmitOutcome.queued => 'Sedang offline: lowongan masuk antrean.',
+      };
+      if (outcome != SubmitOutcome.queued) {
+        await load();
+      }
+      return (outcome, msg);
+    } on ValidationException catch (e) {
+      fieldErrors = e.errors.map((k, v) => MapEntry(k, v.first));
+      return (null, e.message);
+    } on ApiException catch (e) {
+      return (null, e.message);
+    } finally {
+      submitting = false;
+      notifyListeners();
+    }
+  }
+
+  void reset() {
+    state = const Idle();
+    fieldErrors = {};
+    submitting = false;
+    notifyListeners();
+  }
+}
