@@ -284,10 +284,10 @@ class _JobCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (job.description != null && job.description!.isNotEmpty) ...[
+            if (job.description.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                job.description!,
+                job.description,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
