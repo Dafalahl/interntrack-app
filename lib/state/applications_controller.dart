@@ -14,6 +14,7 @@ class ApplicationsController extends ChangeNotifier {
   List<PendingAction> queue = [];
   bool submitting = false;
   bool syncing = false;
+  int? processingAppId;
 
   List<JobApplication>? get _current => switch (state) {
         Success(:final data) => data,
@@ -24,17 +25,13 @@ class ApplicationsController extends ChangeNotifier {
 
   Future<void> load({required bool isStudent}) async {
     queue = await _repo.pending();
-    if (!isStudent) {
-      state = const Success([]);
-      notifyListeners();
-      return;
-    }
-
     state = Loading(previous: _current);
     notifyListeners();
 
     try {
-      final fetched = await _repo.myApplications();
+      final fetched = isStudent
+          ? await _repo.myApplications()
+          : await _repo.providerApplications();
       state = Success(
         fetched.data,
         fromCache: fetched.fromCache,
@@ -85,6 +82,30 @@ class ApplicationsController extends ChangeNotifier {
     }
   }
 
+  Future<(bool, String)> decideApplication({
+    required int applicationId,
+    required String status,
+  }) async {
+    if (processingAppId != null) return (false, 'Sedang memproses...');
+    processingAppId = applicationId;
+    notifyListeners();
+
+    try {
+      await _repo.updateApplicationStatus(
+        applicationId: applicationId,
+        status: status,
+      );
+      await load(isStudent: false);
+      final label = status == 'accepted' ? 'di-ACC (Diterima)' : 'Ditolak';
+      return (true, 'Lamaran berhasil $label.');
+    } on ApiException catch (e) {
+      return (false, e.message);
+    } finally {
+      processingAppId = null;
+      notifyListeners();
+    }
+  }
+
   Future<SyncReport> syncPending({required bool isStudent}) async {
     if (syncing) return SyncReport()..remaining = queue.length;
     syncing = true;
@@ -114,6 +135,7 @@ class ApplicationsController extends ChangeNotifier {
     queue = [];
     submitting = false;
     syncing = false;
+    processingAppId = null;
     notifyListeners();
   }
 }

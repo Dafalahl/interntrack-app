@@ -84,6 +84,24 @@ class JobsController extends ChangeNotifier {
     }
   }
 
+  Future<(bool, String)> deleteJob(int jobId) async {
+    if (submitting) return (false, 'Sedang memproses...');
+    submitting = true;
+    notifyListeners();
+
+    try {
+      await _repo.deleteJob(jobId);
+      final updatedList = (_current ?? []).where((j) => j.id != jobId).toList();
+      state = Success(updatedList);
+      return (true, 'Lowongan berhasil dihapus.');
+    } on ApiException catch (e) {
+      return (false, e.message);
+    } finally {
+      submitting = false;
+      notifyListeners();
+    }
+  }
+
   void reset() {
     state = const Idle();
     fieldErrors = {};

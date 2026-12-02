@@ -19,6 +19,7 @@ class InternTrackRepository {
   static const _kUser = 'cache_user';
   static const _kJobs = 'cache_jobs';
   static const _kApplications = 'cache_my_applications';
+  static const _kProviderApplications = 'cache_provider_applications';
   static const _kQueue = 'offline_queue';
 
   Future<AppUser> login(String email, String password) async {
@@ -52,6 +53,7 @@ class InternTrackRepository {
     await store.remove(_kUser);
     await store.remove(_kJobs);
     await store.remove(_kApplications);
+    await store.remove(_kProviderApplications);
   }
 
   Future<void> logout() async {
@@ -81,6 +83,30 @@ class InternTrackRepository {
             .map((e) => JobApplication.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
+
+  Future<Fetched<List<JobApplication>>> providerApplications() => _cached(
+        key: _kProviderApplications,
+        fetch: () => api.get('/provider/applications'),
+        parse: (raw) => (raw as List)
+            .map((e) => JobApplication.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+
+  Future<JobApplication> updateApplicationStatus({
+    required int applicationId,
+    required String status,
+    String? note,
+  }) async {
+    final res = await api.patch('/applications/$applicationId/status', {
+      'status': status,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+    return JobApplication.fromJson(res.body['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> deleteJob(int jobId) async {
+    await api.delete('/jobs/$jobId');
+  }
 
   Future<SubmitOutcome> submitAction(PendingAction draft) async {
     try {

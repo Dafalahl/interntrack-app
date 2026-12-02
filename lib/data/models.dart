@@ -83,6 +83,8 @@ class JobApplication {
     required this.jobId,
     required this.studentId,
     required this.status,
+    this.studentName,
+    this.studentEmail,
     this.clientRef,
     this.note,
     this.appliedAt,
@@ -93,6 +95,8 @@ class JobApplication {
   final int jobId;
   final int studentId;
   final String status;
+  final String? studentName;
+  final String? studentEmail;
   final String? clientRef;
   final String? note;
   final DateTime? appliedAt;
@@ -100,12 +104,19 @@ class JobApplication {
 
   factory JobApplication.fromJson(Map<String, dynamic> j) {
     final rawJob = j['job'];
+    final rawStudent = j['student'];
     final rawApplied = j['applied_at'] as String?;
     return JobApplication(
       id: (j['id'] as num).toInt(),
       jobId: (j['job_id'] as num).toInt(),
       studentId: (j['student_id'] as num).toInt(),
       status: j['status'] as String,
+      studentName: rawStudent is Map<String, dynamic>
+          ? rawStudent['name'] as String?
+          : (j['student_name'] as String?),
+      studentEmail: rawStudent is Map<String, dynamic>
+          ? rawStudent['email'] as String?
+          : null,
       clientRef: j['client_ref'] as String?,
       note: j['note'] as String?,
       appliedAt: rawApplied != null ? DateTime.tryParse(rawApplied) : null,
