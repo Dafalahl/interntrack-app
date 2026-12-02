@@ -323,42 +323,54 @@ class _HomePageState extends State<HomePage> {
                     ),
                     child: Row(
                       children: [
-                        Text(
-                          _tabIndex == 0
-                              ? 'Daftar Lowongan Magang'
-                              : (isProvider
-                                  ? 'Antrean Pelamar Masuk'
-                                  : 'Status Lamaran Saya'),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                        Expanded(
+                          child: Text(
+                            _tabIndex == 0
+                                ? 'Daftar Lowongan Magang'
+                                : (isProvider
+                                    ? 'Antrean Pelamar Masuk'
+                                    : 'Status Lamaran Saya'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                            ),
                           ),
                         ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.person_outline,
-                                  size: 16, color: Color(0xFF1E3A8A)),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${auth.user?.name ?? ''} • $roleLabel',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1E3A8A),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          flex: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.person_outline,
+                                    size: 16, color: Color(0xFF1E3A8A)),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    '${auth.user?.name ?? ''} • $roleLabel',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF1E3A8A),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],

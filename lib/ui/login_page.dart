@@ -166,30 +166,27 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _fillDemo('mhs@untidar.ac.id'),
-                  icon: const Icon(Icons.school_outlined, size: 18),
-                  label: const Text('Mahasiswa'),
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+              OutlinedButton.icon(
+                onPressed: () => _fillDemo('mhs@untidar.ac.id'),
+                icon: const Icon(Icons.school_outlined, size: 18),
+                label: const Text('Mahasiswa'),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _fillDemo('mitra1@company.com'),
-                  icon: const Icon(Icons.business_outlined, size: 18),
-                  label: const Text('Mitra'),
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+              OutlinedButton.icon(
+                onPressed: () => _fillDemo('mitra1@company.com'),
+                icon: const Icon(Icons.business_outlined, size: 18),
+                label: const Text('Mitra'),
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
