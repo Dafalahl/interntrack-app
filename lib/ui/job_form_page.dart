@@ -14,6 +14,8 @@ class JobFormPage extends StatefulWidget {
 class _JobFormPageState extends State<JobFormPage> {
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _mapsUrlCtrl = TextEditingController();
   final _quotaCtrl = TextEditingController(text: '2');
 
   @override
@@ -28,6 +30,8 @@ class _JobFormPageState extends State<JobFormPage> {
   void dispose() {
     _titleCtrl.dispose();
     _descCtrl.dispose();
+    _locationCtrl.dispose();
+    _mapsUrlCtrl.dispose();
     _quotaCtrl.dispose();
     super.dispose();
   }
@@ -39,6 +43,8 @@ class _JobFormPageState extends State<JobFormPage> {
     final (outcome, msg) = await jobs.createJob(
       title: _titleCtrl.text,
       description: _descCtrl.text,
+      location: _locationCtrl.text,
+      mapsUrl: _mapsUrlCtrl.text,
       quotaText: _quotaCtrl.text,
     );
 
@@ -83,6 +89,26 @@ class _JobFormPageState extends State<JobFormPage> {
                 labelText: 'Deskripsi Singkat',
                 border: const OutlineInputBorder(),
                 errorText: jobs.fieldErrors['description'],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _locationCtrl,
+              decoration: InputDecoration(
+                labelText: 'Lokasi / Daerah',
+                hintText: 'Contoh: Magelang, Yogyakarta, Semarang',
+                border: const OutlineInputBorder(),
+                errorText: jobs.fieldErrors['location'],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _mapsUrlCtrl,
+              decoration: InputDecoration(
+                labelText: 'Link Google Maps (Opsional)',
+                hintText: 'https://maps.google.com/...',
+                border: const OutlineInputBorder(),
+                errorText: jobs.fieldErrors['maps_url'],
               ),
             ),
             const SizedBox(height: 12),

@@ -6,6 +6,7 @@ import '../state/applications_controller.dart';
 import '../state/auth_controller.dart';
 import 'responsive_layout.dart';
 import 'state_view.dart';
+import 'student_profile_page.dart';
 
 class ApplicationsPage extends StatelessWidget {
   const ApplicationsPage({super.key});
@@ -344,15 +345,47 @@ class _ProviderApplicationCard extends StatelessWidget {
                         ),
                       ),
                       if (app.studentEmail != null)
-                        Text(
-                          app.studentEmail!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                app.studentEmail!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            if (app.studentEmail!.toLowerCase().endsWith('.ac.id')) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.verified,
+                                size: 14,
+                                color: Color(0xFF15803D),
+                              ),
+                            ],
+                          ],
+                        ),
+                      InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => StudentProfilePage(studentId: app.studentId),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          'Lihat Profil Mahasiswa',
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: Color(0xFF0284C7),
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -420,7 +453,7 @@ class _ProviderApplicationCard extends StatelessWidget {
                               ),
                             )
                           : const Icon(Icons.check, size: 18),
-                      label: const Text('ACC'),
+                      label: const Text('Terima'),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 40),
                         backgroundColor: const Color(0xFF16A34A),

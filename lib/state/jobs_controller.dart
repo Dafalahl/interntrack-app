@@ -49,6 +49,8 @@ class JobsController extends ChangeNotifier {
     required String title,
     required String description,
     required String quotaText,
+    String? location,
+    String? mapsUrl,
   }) async {
     if (submitting) return (null, 'Sedang mengirim...');
     submitting = true;
@@ -62,6 +64,8 @@ class JobsController extends ChangeNotifier {
         title: title.trim(),
         description: description.trim(),
         quota: parsedQuota,
+        location: location?.trim(),
+        mapsUrl: mapsUrl?.trim(),
       );
       final outcome = await _repo.submitAction(draft);
       final msg = switch (outcome) {

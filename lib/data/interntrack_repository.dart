@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
 
 import '../core/api_client.dart';
 import '../core/api_exception.dart';
@@ -229,5 +232,62 @@ class InternTrackRepository {
         savedAt: DateTime.tryParse((cached['saved_at'] as String?) ?? ''),
       );
     }
+  }
+
+  Future<ProviderProfile> fetchMyProviderProfile() async {
+    final res = await api.get('/provider/profile');
+    final data = res.body['data'] as Map<String, dynamic>;
+    return ProviderProfile.fromJson(data);
+  }
+
+  Future<ProviderProfile> updateMyProviderProfile(ProviderProfile profile) async {
+    final res = await api.patch('/provider/profile', profile.toUpdateJson());
+    final data = res.body['data'] as Map<String, dynamic>;
+    return ProviderProfile.fromJson(data);
+  }
+
+  Future<ProviderProfile> fetchProviderProfile(int providerId) async {
+    final res = await api.get('/providers/$providerId');
+    final data = res.body['data'] as Map<String, dynamic>;
+    return ProviderProfile.fromJson(data);
+  }
+
+  Future<StudentProfile> fetchMyStudentProfile() async {
+    final res = await api.get('/student/profile');
+    final data = res.body['data'] as Map<String, dynamic>;
+    return StudentProfile.fromJson(data);
+  }
+
+  Future<StudentProfile> updateMyStudentProfile(StudentProfile profile) async {
+    final res = await api.patch('/student/profile', profile.toUpdateJson());
+    final data = res.body['data'] as Map<String, dynamic>;
+    return StudentProfile.fromJson(data);
+  }
+
+  Future<StudentProfile> fetchStudentProfile(int studentId) async {
+    final res = await api.get('/students/$studentId');
+    final data = res.body['data'] as Map<String, dynamic>;
+    return StudentProfile.fromJson(data);
+  }
+
+  Future<String> uploadProfilePhoto(
+    String path,
+    Uint8List bytes,
+    String filename,
+  ) async {
+    final uri = Uri.parse('${api.baseUrl}$path');
+    final req = http.MultipartRequest('POST', uri);
+    if (api.token != null && api.token!.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer ${api.token}';
+    }
+    req.headers['Accept'] = 'application/json';
+    req.files.add(http.MultipartFile.fromBytes('photo', bytes, filename: filename));
+    final streamed = await req.send();
+    final res = await http.Response.fromStream(streamed);
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception(body['message'] ?? 'Gagal mengunggah foto.');
+    }
+    return (body['data'] as Map<String, dynamic>)['photo_url'] as String;
   }
 }

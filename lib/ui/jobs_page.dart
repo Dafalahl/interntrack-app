@@ -1,17 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models.dart';
 import '../state/applications_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/jobs_controller.dart';
+import 'provider_profile_page.dart';
 import 'responsive_layout.dart';
 import 'state_view.dart';
 
-class JobsPage extends StatelessWidget {
+class JobsPage extends StatefulWidget {
   const JobsPage({super.key});
 
+  @override
+  State<JobsPage> createState() => _JobsPageState();
+}
+
+class _JobsPageState extends State<JobsPage> {
+  final _searchCtrl = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _showApplyDialog(BuildContext context, JobPosting job) async {
+    final formKey = GlobalKey<FormState>();
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final majorCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
     final apps = context.read<ApplicationsController>();
 
@@ -21,29 +41,74 @@ class JobsPage extends StatelessWidget {
         title: Text('Lamar: ${job.title}'),
         content: SizedBox(
           width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (job.providerName != null) ...[
-                Text(
-                  job.providerName!,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
+          child: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (job.providerName != null) ...[
+                    Text(
+                      job.providerName!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF475569),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextFormField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama Lengkap *',
+                      hintText: 'Masukkan nama lengkap Anda',
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Nama lengkap wajib diisi'
+                        : null,
                   ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                controller: noteCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan / Portofolio Singkat (Opsional)',
-                  hintText: 'Tulis pengalaman singkat atau link CV/GitHub...',
-                ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'No. HP / WhatsApp *',
+                      hintText: 'Contoh: 081234567890',
+                    ),
+                    validator: (v) {
+                      final val = v?.trim() ?? '';
+                      if (val.isEmpty) return 'No. HP / WhatsApp wajib diisi';
+                      if (!RegExp(r'^[0-9]+$').hasMatch(val)) {
+                        return 'No. HP / WhatsApp harus berupa angka';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: majorCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Jurusan / Universitas *',
+                      hintText: 'Contoh: Teknik Informatika - UNTIDAR',
+                    ),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Jurusan / Universitas wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: noteCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Catatan / Portofolio Singkat (Opsional)',
+                      hintText: 'Tulis pengalaman singkat atau link CV/GitHub...',
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         actions: [
@@ -52,7 +117,11 @@ class JobsPage extends StatelessWidget {
             child: const Text('Batal'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, true);
+              }
+            },
             child: const Text('Kirim Lamaran'),
           ),
         ],
@@ -61,7 +130,15 @@ class JobsPage extends StatelessWidget {
 
     if (confirmed != true || !context.mounted) return;
 
-    final (_, msg) = await apps.applyJob(job, note: noteCtrl.text.trim());
+    final extraNote = noteCtrl.text.trim();
+    final combinedNote = [
+      'Nama: ${nameCtrl.text.trim()}',
+      'No. HP: ${phoneCtrl.text.trim()}',
+      'Jurusan/Kampus: ${majorCtrl.text.trim()}',
+      if (extraNote.isNotEmpty) 'Catatan: $extraNote',
+    ].join('\n');
+
+    final (_, msg) = await apps.applyJob(job, note: combinedNote);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
@@ -132,26 +209,79 @@ class JobsPage extends StatelessWidget {
               final cardWidth =
                   (availableWidth - (spacing * (columns - 1))) / columns;
 
+              final query = _searchQuery.trim().toLowerCase();
+              final filtered = query.isEmpty
+                  ? items
+                  : items.where((job) {
+                      final titleMatch = job.title.toLowerCase().contains(query);
+                      final providerMatch = (job.providerName ?? '').toLowerCase().contains(query);
+                      final locationMatch = (job.location ?? '').toLowerCase().contains(query);
+                      return titleMatch || providerMatch || locationMatch;
+                    }).toList();
+
               return RefreshIndicator(
                 onRefresh: jobs.load,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: padding,
-                  child: Wrap(
-                    spacing: spacing,
-                    runSpacing: spacing,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final job in items)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _JobCard(
-                            job: job,
-                            isStudent: isStudent,
-                            isProvider: isProvider,
-                            isSubmitting: apps.submitting || jobs.submitting,
-                            onApply: () => _showApplyDialog(context, job),
-                            onDelete: () => _confirmDeleteJob(context, job),
+                      if (isStudent) ...[
+                        TextField(
+                          controller: _searchCtrl,
+                          onChanged: (val) => setState(() => _searchQuery = val),
+                          decoration: InputDecoration(
+                            hintText: 'Cari lowongan, nama mitra, atau daerah...',
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() => _searchQuery = '');
+                                    },
+                                  )
+                                : null,
                           ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (filtered.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
+                            child: Text('Tidak ada lowongan yang sesuai dengan pencarian.'),
+                          ),
+                        )
+                      else
+                        Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: [
+                            for (final job in filtered)
+                              SizedBox(
+                                width: cardWidth,
+                                child: _JobCard(
+                                  job: job,
+                                  isStudent: isStudent,
+                                  isProvider: isProvider,
+                                  isSubmitting: apps.submitting || jobs.submitting,
+                                  onApply: () => _showApplyDialog(context, job),
+                                  onDelete: () => _confirmDeleteJob(context, job),
+                                  onViewProvider: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ProviderProfilePage(
+                                          providerId: job.providerId,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
                         ),
                     ],
                   ),
@@ -173,6 +303,7 @@ class _JobCard extends StatelessWidget {
     required this.isSubmitting,
     required this.onApply,
     required this.onDelete,
+    required this.onViewProvider,
   });
 
   final JobPosting job;
@@ -181,6 +312,7 @@ class _JobCard extends StatelessWidget {
   final bool isSubmitting;
   final VoidCallback onApply;
   final VoidCallback onDelete;
+  final VoidCallback onViewProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -224,15 +356,36 @@ class _JobCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        job.providerName ?? 'Mitra Industri',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF64748B),
+                      InkWell(
+                        onTap: onViewProvider,
+                        child: Text(
+                          '${job.providerName ?? 'Mitra Industri'} • Lihat Profil',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF0284C7),
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
+                      if (job.location != null && job.location!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                job.location!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

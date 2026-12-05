@@ -7,6 +7,8 @@ import '../state/jobs_controller.dart';
 import 'applications_page.dart';
 import 'job_form_page.dart';
 import 'jobs_page.dart';
+import 'provider_profile_page.dart';
+import 'student_profile_page.dart';
 import 'responsive_layout.dart';
 
 class HomePage extends StatefulWidget {
@@ -342,7 +344,19 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(width: 12),
                         Flexible(
                           flex: 0,
-                          child: Container(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => isProvider
+                                      ? const ProviderProfilePage(isEditable: true)
+                                      : const StudentProfilePage(isEditable: true),
+                                ),
+                              );
+                            },
+                            child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
                               vertical: 6,
@@ -372,6 +386,7 @@ class _HomePageState extends State<HomePage> {
                               ],
                             ),
                           ),
+                        ),
                         ),
                       ],
                     ),

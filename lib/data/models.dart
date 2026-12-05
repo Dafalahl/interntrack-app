@@ -49,6 +49,8 @@ class JobPosting {
     required this.description,
     required this.quota,
     required this.status,
+    this.location,
+    this.mapsUrl,
     this.providerName,
     this.clientRef,
   });
@@ -59,6 +61,8 @@ class JobPosting {
   final String description;
   final int quota;
   final String status;
+  final String? location;
+  final String? mapsUrl;
   final String? providerName;
   final String? clientRef;
 
@@ -71,6 +75,8 @@ class JobPosting {
       description: j['description'] as String,
       quota: (j['quota'] as num).toInt(),
       status: (j['status'] as String?) ?? 'open',
+      location: j['location'] as String?,
+      mapsUrl: j['maps_url'] as String?,
       providerName: provider is Map<String, dynamic> ? provider['name'] as String? : null,
       clientRef: j['client_ref'] as String?,
     );
@@ -162,6 +168,8 @@ class PendingAction {
     required String title,
     required String description,
     required int quota,
+    String? location,
+    String? mapsUrl,
     String? clientRef,
   }) {
     final ref = clientRef ?? uuidV4();
@@ -172,6 +180,8 @@ class PendingAction {
       payload: {
         'title': title,
         'description': description,
+        if (location != null && location.isNotEmpty) 'location': location,
+        if (mapsUrl != null && mapsUrl.isNotEmpty) 'maps_url': mapsUrl,
         'quota': quota,
         'client_ref': ref,
       },
@@ -222,4 +232,131 @@ class SyncReport {
   int failed = 0;
   int remaining = 0;
   bool offline = false;
+}
+
+
+class ProviderProfile {
+  const ProviderProfile({
+    required this.userId,
+    required this.companyName,
+    this.photoUrl,
+    this.tagline,
+    this.email,
+    this.industry,
+    this.companySize,
+    this.foundedYear,
+    this.description,
+    this.address,
+    this.city,
+    this.mapsUrl,
+    this.website,
+    this.contactPhone,
+  });
+
+  final int userId;
+  final String companyName;
+  final String? photoUrl;
+  final String? tagline;
+  final String? email;
+  final String? industry;
+  final String? companySize;
+  final String? foundedYear;
+  final String? description;
+  final String? address;
+  final String? city;
+  final String? mapsUrl;
+  final String? website;
+  final String? contactPhone;
+
+  factory ProviderProfile.fromJson(Map<String, dynamic> j) => ProviderProfile(
+        userId: (j['user_id'] as num).toInt(),
+        companyName: (j['company_name'] as String?) ?? (j['name'] as String?) ?? 'Mitra',
+        photoUrl: j['photo_url'] as String?,
+        tagline: j['tagline'] as String?,
+        email: j['email'] as String?,
+        industry: j['industry'] as String?,
+        companySize: j['company_size'] as String?,
+        foundedYear: j['founded_year'] as String?,
+        description: j['description'] as String?,
+        address: j['address'] as String?,
+        city: j['city'] as String?,
+        mapsUrl: j['maps_url'] as String?,
+        website: j['website'] as String?,
+        contactPhone: j['contact_phone'] as String?,
+      );
+
+  Map<String, dynamic> toUpdateJson() => {
+        'company_name': companyName,
+        'tagline': tagline,
+        'industry': industry,
+        'company_size': companySize,
+        'founded_year': foundedYear,
+        'description': description,
+        'address': address,
+        'city': city,
+        'maps_url': mapsUrl,
+        'website': website,
+        'contact_phone': contactPhone,
+      };
+}
+
+class StudentProfile {
+  const StudentProfile({
+    required this.userId,
+    required this.fullName,
+    this.photoUrl,
+    this.email,
+    this.headline,
+    this.bio,
+    this.university,
+    this.major,
+    this.skills,
+    this.availability,
+    this.portfolioUrl,
+    this.phone,
+    this.city,
+  });
+
+  final int userId;
+  final String fullName;
+  final String? photoUrl;
+  final String? email;
+  final String? headline;
+  final String? bio;
+  final String? university;
+  final String? major;
+  final String? skills;
+  final String? availability;
+  final String? portfolioUrl;
+  final String? phone;
+  final String? city;
+
+  factory StudentProfile.fromJson(Map<String, dynamic> j) => StudentProfile(
+        userId: (j['user_id'] as num).toInt(),
+        fullName: (j['full_name'] as String?) ?? (j['name'] as String?) ?? 'Mahasiswa',
+        photoUrl: j['photo_url'] as String?,
+        email: j['email'] as String?,
+        headline: j['headline'] as String?,
+        bio: j['bio'] as String?,
+        university: j['university'] as String?,
+        major: j['major'] as String?,
+        skills: j['skills'] as String?,
+        availability: j['availability'] as String?,
+        portfolioUrl: j['portfolio_url'] as String?,
+        phone: j['phone'] as String?,
+        city: j['city'] as String?,
+      );
+
+  Map<String, dynamic> toUpdateJson() => {
+        'full_name': fullName,
+        'headline': headline,
+        'bio': bio,
+        'university': university,
+        'major': major,
+        'skills': skills,
+        'availability': availability,
+        'portfolio_url': portfolioUrl,
+        'phone': phone,
+        'city': city,
+      };
 }
