@@ -28,7 +28,13 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<bool> login(String email, String password) async {
+  /// [beforeEnter] (opsional): dipanggil setelah login berhasil dan sebelum
+  /// aplikasi pindah ke dashboard. Dipakai UI untuk memutar animasi keluar.
+  Future<bool> login(
+    String email,
+    String password, {
+    Future<void> Function()? beforeEnter,
+  }) async {
     if (submitting) return false;
     submitting = true;
     error = null;
@@ -36,7 +42,9 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      user = await _repo.login(email.trim(), password);
+      final loggedUser = await _repo.login(email.trim(), password);
+      if (beforeEnter != null) await beforeEnter();
+      user = loggedUser;
       return true;
     } on ValidationException catch (e) {
       fieldErrors = e.errors.map((k, v) => MapEntry(k, v.first));
