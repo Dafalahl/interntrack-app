@@ -9,6 +9,7 @@ import 'platform/flutter_stores.dart';
 import 'state/applications_controller.dart';
 import 'state/auth_controller.dart';
 import 'state/jobs_controller.dart';
+import 'ui/glass.dart';
 import 'ui/home_page.dart';
 import 'ui/login_page.dart';
 
@@ -88,6 +89,11 @@ class InternTrackApp extends StatelessWidget {
       ],
       theme: ThemeData(
         useMaterial3: true,
+        // ===== FONT SELURUH APLIKASI (atur di AppFonts, glass.dart) =====
+        fontFamily: AppFonts.family,
+        textTheme: AppFonts.textTheme(),
+        primaryTextTheme: AppFonts.textTheme(),
+        // ================================================================
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF1E3A8A),
           primary: const Color(0xFF1E3A8A),
@@ -102,16 +108,17 @@ class InternTrackApp extends StatelessWidget {
               platform: const _FadeUpPageTransitionsBuilder(),
           },
         ),
-        appBarTheme: const AppBarTheme(
+        appBarTheme: AppBarTheme(
           backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF0F172A),
+          foregroundColor: const Color(0xFF0F172A),
           elevation: 0,
           scrolledUnderElevation: 1,
           centerTitle: false,
           titleTextStyle: TextStyle(
+            fontFamily: AppFonts.family,
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: const Color(0xFF0F172A),
           ),
         ),
         cardTheme: CardThemeData(
@@ -153,7 +160,8 @@ class InternTrackApp extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            textStyle: const TextStyle(
+            textStyle: TextStyle(
+              fontFamily: AppFonts.family,
               fontSize: 15,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.2,

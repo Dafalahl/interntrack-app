@@ -1,6 +1,20 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// ===== FONT SELURUH APLIKASI =====
+/// Kalau mau ganti font, ganti plusJakartaSans di baris `family` bawah ini
+/// (dan di fungsi _font pada login_page.dart supaya ikut sama).
+class AppFonts {
+  AppFonts._();
+
+  static String? get family => GoogleFonts.plusJakartaSans().fontFamily;
+
+  /// Text theme bawaan Flutter yang font-nya diganti ke [family].
+  static TextTheme textTheme() =>
+      Typography.material2021().black.apply(fontFamily: family);
+}
 
 /// ===== PALET WARNA (kaca terang + aksen biru) =====
 class AppColors {
@@ -156,7 +170,12 @@ class AppButtonStyles {
       disabledBackgroundColor: Colors.transparent,
       foregroundColor: foreground,
       disabledForegroundColor: AppColors.textMuted,
-      textStyle: const TextStyle(fontWeight: FontWeight.w700),
+      // Tombol dengan textStyle sendiri tidak ikut font theme,
+      // jadi font-nya ditulis di sini juga
+      textStyle: TextStyle(
+        fontFamily: AppFonts.family,
+        fontWeight: FontWeight.w700,
+      ),
       minimumSize: minimumSize,
       padding: padding,
       elevation: 0,

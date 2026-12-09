@@ -31,7 +31,10 @@ ButtonStyle _successGlassStyle() {
     disabledBackgroundColor: Colors.transparent,
     foregroundColor: _successText,
     disabledForegroundColor: AppColors.textMuted,
-    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+    textStyle: TextStyle(
+      fontFamily: AppFonts.family,
+      fontWeight: FontWeight.w700,
+    ),
     minimumSize: const Size(0, 44),
     elevation: 0,
     shadowColor: Colors.transparent,
@@ -260,7 +263,10 @@ class _OfflineQueueCard extends StatelessWidget {
                     foregroundColor: _amberText,
                     disabledBackgroundColor: AppColors.disabledGlass,
                     elevation: 0,
-                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    textStyle: TextStyle(
+                      fontFamily: AppFonts.family,
+                      fontWeight: FontWeight.w700,
+                    ),
                     shape: const StadiumBorder(
                       side: BorderSide(
                         color: AppColors.navyGlassBorder,
