@@ -7,6 +7,7 @@ import '../state/applications_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/jobs_controller.dart';
 import 'provider_profile_page.dart';
+import 'job_form_page.dart';
 import 'responsive_layout.dart';
 import 'state_view.dart';
 
@@ -269,6 +270,12 @@ class _JobsPageState extends State<JobsPage> {
                                   isSubmitting: apps.submitting || jobs.submitting,
                                   onApply: () => _showApplyDialog(context, job),
                                   onDelete: () => _confirmDeleteJob(context, job),
+                                  onEdit: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => JobFormPage(job: job),
+                                    ),
+                                  ),
                                   onViewProvider: () {
                                     Navigator.push(
                                       context,
@@ -303,6 +310,7 @@ class _JobCard extends StatelessWidget {
     required this.isSubmitting,
     required this.onApply,
     required this.onDelete,
+    required this.onEdit,
     required this.onViewProvider,
   });
 
@@ -312,6 +320,7 @@ class _JobCard extends StatelessWidget {
   final bool isSubmitting;
   final VoidCallback onApply;
   final VoidCallback onDelete;
+  final VoidCallback onEdit;
   final VoidCallback onViewProvider;
 
   @override
@@ -469,21 +478,39 @@ class _JobCard extends StatelessWidget {
             ],
             if (isProvider) ...[
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: isSubmitting ? null : onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('Hapus Lowongan'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                    foregroundColor: const Color(0xFFDC2626),
-                    side: const BorderSide(color: Color(0xFFFCA5A5)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: isSubmitting ? null : onEdit,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 42),
+                        foregroundColor: const Color(0xFF1E3A8A),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: isSubmitting ? null : onDelete,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: const Text('Hapus'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 42),
+                        foregroundColor: const Color(0xFFDC2626),
+                        side: const BorderSide(color: Color(0xFFFCA5A5)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],

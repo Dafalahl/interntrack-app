@@ -111,6 +111,10 @@ class InternTrackRepository {
     await api.delete('/jobs/$jobId');
   }
 
+  Future<void> updateJob(int jobId, Map<String, dynamic> data) async {
+    await api.patch('/jobs/$jobId', data);
+  }
+
   Future<SubmitOutcome> submitAction(PendingAction draft) async {
     try {
       return await _sendDraft(draft);

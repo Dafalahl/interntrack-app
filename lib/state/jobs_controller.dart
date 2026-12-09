@@ -106,6 +106,40 @@ class JobsController extends ChangeNotifier {
     }
   }
 
+  Future<(bool, String)> updateJob(
+    int jobId, {
+    required String title,
+    required String description,
+    required String quotaText,
+    String? location,
+    String? mapsUrl,
+  }) async {
+    if (submitting) return (false, 'Sedang mengirim...');
+    submitting = true;
+    fieldErrors = {};
+    notifyListeners();
+
+    try {
+      await _repo.updateJob(jobId, {
+        'title': title.trim(),
+        'description': description.trim(),
+        'quota': int.tryParse(quotaText.trim()) ?? 0,
+        'location': location?.trim(),
+        'maps_url': mapsUrl?.trim(),
+      });
+      await load();
+      return (true, 'Lowongan berhasil diperbarui.');
+    } on ValidationException catch (e) {
+      fieldErrors = e.errors.map((k, v) => MapEntry(k, v.first));
+      return (false, e.message);
+    } on ApiException catch (e) {
+      return (false, e.message);
+    } finally {
+      submitting = false;
+      notifyListeners();
+    }
+  }
+
   void reset() {
     state = const Idle();
     fieldErrors = {};

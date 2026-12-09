@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../data/models.dart';
 import '../state/applications_controller.dart';
 import '../state/jobs_controller.dart';
 
 class JobFormPage extends StatefulWidget {
-  const JobFormPage({super.key});
+  const JobFormPage({super.key, this.job});
+
+  /// Kalau diisi, form berjalan dalam mode edit.
+  final JobPosting? job;
 
   @override
   State<JobFormPage> createState() => _JobFormPageState();
@@ -18,9 +22,19 @@ class _JobFormPageState extends State<JobFormPage> {
   final _mapsUrlCtrl = TextEditingController();
   final _quotaCtrl = TextEditingController(text: '2');
 
+  bool get _isEdit => widget.job != null;
+
   @override
   void initState() {
     super.initState();
+    final job = widget.job;
+    if (job != null) {
+      _titleCtrl.text = job.title;
+      _descCtrl.text = job.description;
+      _locationCtrl.text = job.location ?? '';
+      _mapsUrlCtrl.text = job.mapsUrl ?? '';
+      _quotaCtrl.text = job.quota.toString();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<JobsController>().clearFormErrors();
     });
@@ -38,6 +52,24 @@ class _JobFormPageState extends State<JobFormPage> {
 
   Future<void> _submit() async {
     final jobs = context.read<JobsController>();
+
+    if (_isEdit) {
+      final (ok, msg) = await jobs.updateJob(
+        widget.job!.id,
+        title: _titleCtrl.text,
+        description: _descCtrl.text,
+        location: _locationCtrl.text,
+        mapsUrl: _mapsUrlCtrl.text,
+        quotaText: _quotaCtrl.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: ok ? null : Colors.red),
+      );
+      if (ok) Navigator.pop(context);
+      return;
+    }
+
     final apps = context.read<ApplicationsController>();
 
     final (outcome, msg) = await jobs.createJob(
@@ -67,7 +99,9 @@ class _JobFormPageState extends State<JobFormPage> {
     final jobs = context.watch<JobsController>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Buat Lowongan Magang')),
+      appBar: AppBar(
+        title: Text(_isEdit ? 'Edit Lowongan Magang' : 'Buat Lowongan Magang'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -130,7 +164,7 @@ class _JobFormPageState extends State<JobFormPage> {
                       width: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Simpan Lowongan'),
+                  : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan Lowongan'),
             ),
           ],
         ),
