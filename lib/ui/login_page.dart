@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../state/auth_controller.dart';
+import 'glass.dart';
 import 'responsive_layout.dart';
 
 class LoginPage extends StatefulWidget {
@@ -114,7 +115,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     );
   }
 
-  // Dekorasi kolom input: bulat, transparan, tulisan putih
+  // Dekorasi kolom input: bentuk pil, kaca putih, tulisan navy
   InputDecoration _fieldDecoration({
     required String label,
     required IconData icon,
@@ -134,17 +135,17 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       isDense: true,
       labelText: label,
       labelStyle: _font(
-        color: Colors.white.withValues(alpha: 0.7),
+        color: AppColors.textSecondary,
         fontSize: _fieldFontSize,
       ),
       floatingLabelStyle: _font(
-        color: Colors.white,
+        color: AppColors.navy,
         fontSize: _fieldFontSize,
       ),
       prefixIcon: Icon(
         icon,
         size: _fieldIconSize,
-        color: Colors.white.withValues(alpha: 0.7),
+        color: AppColors.textSecondary,
       ),
       // Batasi tinggi ikon supaya tinggi kolom bisa dikecilkan
       prefixIconConstraints: const BoxConstraints(
@@ -158,18 +159,18 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
       ),
       errorText: errorText,
       errorStyle: _font(
-        color: const Color(0xFFFCA5A5),
+        color: AppColors.danger,
         fontSize: 12,
       ),
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.08),
+      fillColor: AppColors.glassField,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      border: border(Colors.white.withValues(alpha: 0.25)),
-      enabledBorder: border(Colors.white.withValues(alpha: 0.25)),
-      focusedBorder: border(Colors.white, width: 1.5),
-      errorBorder: border(const Color(0xFFFCA5A5)),
-      focusedErrorBorder: border(const Color(0xFFFCA5A5), width: 1.5),
+      border: border(AppColors.border),
+      enabledBorder: border(AppColors.border),
+      focusedBorder: border(AppColors.navy, width: 1.2),
+      errorBorder: border(AppColors.danger),
+      focusedErrorBorder: border(AppColors.danger, width: 1.2),
     );
   }
 
@@ -193,6 +194,16 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
 
     // Di mobile ada logo kecil di atas form, jadi urutan item form bergeser 1
     final base = isWide ? 0 : 1;
+
+    // Gaya tombol pilihan akun demo: kaca putih, tulisan navy
+    final demoButtonStyle = OutlinedButton.styleFrom(
+      foregroundColor: AppColors.navy,
+      backgroundColor: AppColors.glassField,
+      side: const BorderSide(color: AppColors.borderBlueStrong),
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      textStyle: _font(fontSize: 13, fontWeight: FontWeight.w600),
+    );
 
     // Form (tanpa card sendiri, karena sudah di dalam container besar)
     final form = Container(
@@ -222,12 +233,12 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
+                                decoration: GlassDecorations.navy(12),
+                                child: const Icon(
+                                  Icons.work_history_rounded,
+                                  color: AppColors.onBlueGlass,
+                                  size: 24,
                                 ),
-                                child: const Icon(Icons.work_history_rounded,
-                                    color: Colors.white, size: 24),
                               ),
                               const SizedBox(width: 12),
                               Text(
@@ -235,7 +246,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                                 style: _font(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: AppColors.navy,
                                 ),
                               ),
                             ],
@@ -253,7 +264,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               style: _font(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -264,7 +275,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               'Masuk untuk mengelola lowongan dan pendaftaran magang.',
               style: _font(
                 fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.75),
+                color: AppColors.textSecondary,
               ),
             ),
           ),
@@ -274,8 +285,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             TextField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              style: _font(color: Colors.white, fontSize: _fieldFontSize),
-              cursorColor: Colors.white,
+              style: _font(
+                color: AppColors.textPrimary,
+                fontSize: _fieldFontSize,
+              ),
+              cursorColor: AppColors.navy,
               decoration: _fieldDecoration(
                 label: 'Email',
                 icon: Icons.email_outlined,
@@ -289,8 +303,11 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             TextField(
               controller: _passwordCtrl,
               obscureText: _obscurePassword,
-              style: _font(color: Colors.white, fontSize: _fieldFontSize),
-              cursorColor: Colors.white,
+              style: _font(
+                color: AppColors.textPrimary,
+                fontSize: _fieldFontSize,
+              ),
+              cursorColor: AppColors.navy,
               decoration: _fieldDecoration(
                 label: 'Kata Sandi',
                 icon: Icons.lock_outline,
@@ -307,7 +324,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                     _obscurePassword
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: AppColors.textSecondary,
                   ),
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
@@ -320,15 +337,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                color: const Color(0xCCFEF2F2),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFFCA5A5).withValues(alpha: 0.5),
-                ),
+                border: Border.all(color: const Color(0xFFFECACA)),
               ),
               child: Text(
                 auth.error!,
-                style: _font(color: const Color(0xFFFECACA), fontSize: 13),
+                style: _font(color: AppColors.onDangerGlass, fontSize: 13),
               ),
             ),
           ],
@@ -342,21 +357,15 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: auth.submitting ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.18),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        Colors.white.withValues(alpha: 0.08),
-                    disabledForegroundColor:
-                        Colors.white.withValues(alpha: 0.6),
+                  style: AppButtonStyles.navyGlass(
+                    minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 14),
-                    shape: const StadiumBorder(),
-                    side:
-                        BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                    textStyle: _font(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      horizontal: 24,
+                      vertical: 14,
+                    ),
+                  ).copyWith(
+                    textStyle: WidgetStatePropertyAll(
+                      _font(fontSize: 14, fontWeight: FontWeight.w700),
                     ),
                   ),
                   child: auth.submitting
@@ -365,7 +374,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppColors.navy,
                           ),
                         )
                       : const Text('Masuk ke Akun'),
@@ -379,16 +388,16 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Divider(color: Colors.white.withValues(alpha: 0.2)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Divider(color: AppColors.border),
                 ),
                 Text(
                   'Akun Demo Cepat:',
                   style: _font(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: 0.75),
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -405,31 +414,13 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                   onPressed: () => _fillDemo('mhs@untidar.ac.id'),
                   icon: const Icon(Icons.school_outlined, size: 18),
                   label: const Text('Mahasiswa'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.06),
-                    side:
-                        BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 12),
-                    textStyle: _font(fontSize: 13),
-                  ),
+                  style: demoButtonStyle,
                 ),
                 OutlinedButton.icon(
                   onPressed: () => _fillDemo('mitra1@company.com'),
                   icon: const Icon(Icons.business_outlined, size: 18),
                   label: const Text('Mitra'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.06),
-                    side:
-                        BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 12),
-                    textStyle: _font(fontSize: 13),
-                  ),
+                  style: demoButtonStyle,
                 ),
               ],
             ),
@@ -457,13 +448,10 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
               1,
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                decoration: GlassDecorations.navy(16),
                 child: const Icon(
                   Icons.work_history_rounded,
-                  color: Colors.white,
+                  color: AppColors.onBlueGlass,
                   size: 36,
                 ),
               ),
@@ -476,7 +464,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                 style: _font(
                   fontSize: 36,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: AppColors.navy,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -489,7 +477,7 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                 style: _font(
                   fontSize: 15,
                   height: 1.7,
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: AppColors.textBody,
                 ),
               ),
             ),
@@ -506,55 +494,66 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
         distance: 28,
         exitBegin: 0.3,
         exitEnd: 1.0,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(32),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: Container(
-              constraints: BoxConstraints(minHeight: minHeight),
-              padding: EdgeInsets.all(innerPad),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withValues(alpha: 0.10),
-                    Colors.white.withValues(alpha: 0.03),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(32),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.28),
-                  width: 1,
-                ),
+        child: DecoratedBox(
+          // Bayangan halus di luar kaca
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(32),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.navy.withValues(alpha: 0.08),
+                blurRadius: 40,
+                offset: const Offset(0, 12),
               ),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Panel tulisan kiri: melebar/menyusut + memudar saat transisi
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(end: isWide ? 1.0 : 0.0),
-                      duration: anim,
-                      curve: Curves.easeInOut,
-                      builder: (context, t, child) {
-                        if (t == 0) return const SizedBox.shrink();
-                        return ClipRect(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: t,
-                            child: Opacity(opacity: t, child: child),
-                          ),
-                        );
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: gap),
-                        child: leftText,
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                constraints: BoxConstraints(minHeight: minHeight),
+                padding: EdgeInsets.all(innerPad),
+                decoration: BoxDecoration(
+                  // Kaca putih terang
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xA6FFFFFF), // putih 65%
+                      Color(0x80FFFFFF), // putih 50%
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(color: AppColors.glassBorder),
+                ),
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Panel tulisan kiri: melebar/menyusut + memudar saat transisi
+                      TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: isWide ? 1.0 : 0.0),
+                        duration: anim,
+                        curve: Curves.easeInOut,
+                        builder: (context, t, child) {
+                          if (t == 0) return const SizedBox.shrink();
+                          return ClipRect(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: t,
+                              child: Opacity(opacity: t, child: child),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: gap),
+                          child: leftText,
+                        ),
                       ),
-                    ),
-                    Flexible(child: form),
-                  ],
+                      Flexible(child: form),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -564,108 +563,54 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
     }
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // Background gradasi biru-hitam (full)
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
-                ),
-              ),
-            ),
-          ),
+      backgroundColor: Colors.transparent,
+      // Background sama dengan dashboard: terang + bulatan warna samar
+      body: GlassBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: isWide ? 1.0 : 0.0),
+                duration: anim,
+                curve: Curves.easeInOut,
+                builder: (context, t, _) {
+                  final outerPad =
+                      lerpDouble(mobileOuterPad, wideOuterPad, t)!;
+                  final innerPad =
+                      lerpDouble(mobileInnerPad, wideInnerPad, t)!;
 
-          // Cahaya lembut di belakang supaya efek kaca terlihat
-          Positioned(
-            top: -120,
-            left: -100,
-            child: IgnorePointer(
-              child: Container(
-                width: 380,
-                height: 380,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      const Color(0xFF3B82F6).withValues(alpha: 0.35),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -140,
-            right: -100,
-            child: IgnorePointer(
-              child: Container(
-                width: 420,
-                height: 420,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      const Color(0xFF6366F1).withValues(alpha: 0.25),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+                  final availW = (box.maxWidth - outerPad * 2)
+                      .clamp(0.0, double.infinity);
+                  final availH = (box.maxHeight - outerPad * 2)
+                      .clamp(0.0, double.infinity);
 
-          // Container besar efek kaca (ukuran menyesuaikan mobile / lebar)
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                return TweenAnimationBuilder<double>(
-                  tween: Tween<double>(end: isWide ? 1.0 : 0.0),
-                  duration: anim,
-                  curve: Curves.easeInOut,
-                  builder: (context, t, _) {
-                    final outerPad =
-                        lerpDouble(mobileOuterPad, wideOuterPad, t)!;
-                    final innerPad =
-                        lerpDouble(mobileInnerPad, wideInnerPad, t)!;
+                  final containerW =
+                      lerpDouble(mobileMaxWidth, wideMaxWidth, t)!
+                          .clamp(0.0, availW);
+                  final minH =
+                      lerpDouble(0.0, wideMaxHeight.clamp(0.0, availH), t)!;
 
-                    final availW = (box.maxWidth - outerPad * 2)
-                        .clamp(0.0, double.infinity);
-                    final availH = (box.maxHeight - outerPad * 2)
-                        .clamp(0.0, double.infinity);
-
-                    final containerW =
-                        lerpDouble(mobileMaxWidth, wideMaxWidth, t)!
-                            .clamp(0.0, availW);
-                    final minH = lerpDouble(
-                        0.0, wideMaxHeight.clamp(0.0, availH), t)!;
-
-                    return SingleChildScrollView(
-                      padding: EdgeInsets.all(outerPad),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: availH),
-                        child: Center(
-                          child: SizedBox(
-                            width: containerW,
-                            child: glassContent(
-                              containerWidth: containerW,
-                              innerPad: innerPad,
-                              minHeight: minH,
-                            ),
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.all(outerPad),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: availH),
+                      child: Center(
+                        child: SizedBox(
+                          width: containerW,
+                          child: glassContent(
+                            containerWidth: containerW,
+                            innerPad: innerPad,
+                            minHeight: minH,
                           ),
                         ),
                       ),
-                    );
-                  },
-                );
-              },
-            ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }

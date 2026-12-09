@@ -14,6 +14,10 @@ import 'job_form_page.dart';
 import 'responsive_layout.dart';
 import 'state_view.dart';
 
+// ===== PENGATURAN DIALOG =====
+const double _kBarrierBlur = 6; // seberapa buram latar belakang dialog
+// ============================
+
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key});
 
@@ -31,14 +35,14 @@ class _JobsPageState extends State<JobsPage> {
     super.dispose();
   }
 
-  // Dekorasi kolom isian: putih kaca, garis putih tipis
-  InputDecoration _glassFieldDecoration({
+  // Dekorasi kolom isian di dialog: kaca putih, bentuk pil (sama seperti tombol)
+  InputDecoration _fieldDecoration({
     required String label,
     required String hint,
   }) {
     OutlineInputBorder border(Color color, {double width = 1}) {
       return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(28),
         borderSide: BorderSide(color: color, width: width),
       );
     }
@@ -47,23 +51,23 @@ class _JobsPageState extends State<JobsPage> {
       labelText: label,
       hintText: hint,
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.10),
-      labelStyle: TextStyle(
-        color: Colors.white.withValues(alpha: 0.75),
+      fillColor: AppColors.glassField,
+      labelStyle: const TextStyle(
+        color: AppColors.textSecondary,
         fontSize: 14,
       ),
-      floatingLabelStyle: const TextStyle(color: Colors.white),
-      hintStyle: TextStyle(
-        color: Colors.white.withValues(alpha: 0.45),
+      floatingLabelStyle: const TextStyle(color: AppColors.navy),
+      hintStyle: const TextStyle(
+        color: AppColors.textMuted,
         fontSize: 13,
       ),
-      errorStyle: const TextStyle(color: Color(0xFFFCA5A5)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      border: border(Colors.white.withValues(alpha: 0.30)),
-      enabledBorder: border(Colors.white.withValues(alpha: 0.30)),
-      focusedBorder: border(Colors.white, width: 1.5),
-      errorBorder: border(const Color(0xFFFCA5A5)),
-      focusedErrorBorder: border(const Color(0xFFFCA5A5), width: 1.5),
+      errorStyle: const TextStyle(color: AppColors.danger),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      border: border(AppColors.glassBorder),
+      enabledBorder: border(AppColors.glassBorder),
+      focusedBorder: border(AppColors.navy, width: 1.2),
+      errorBorder: border(AppColors.danger),
+      focusedErrorBorder: border(AppColors.danger, width: 1.2),
     );
   }
 
@@ -75,171 +79,152 @@ class _JobsPageState extends State<JobsPage> {
     final noteCtrl = TextEditingController();
     final apps = context.read<ApplicationsController>();
 
-    const fieldStyle = TextStyle(color: Colors.white, fontSize: 14);
+    const fieldStyle = TextStyle(color: AppColors.textPrimary, fontSize: 14);
 
     final confirmed = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.55),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                decoration: BoxDecoration(
-                  // warna hitam kebiruan seperti background aplikasi
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xFF1E3A8A).withValues(alpha: 0.55),
-                      const Color(0xFF050B1F).withValues(alpha: 0.88),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
-                  ),
-                ),
+      barrierColor: AppColors.navy.withValues(alpha: 0.10),
+      // Latar belakang ikut diburamkan, muncul pelan bersama dialog
+      builder: (ctx) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: _kBarrierBlur),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        builder: (context, sigma, child) => BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+          child: child,
+        ),
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            // Kotak dialog: kaca penuh
+            child: GlassPanel(
+              radius: 24,
+              blur: 28,
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
-                child: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Lamar: ${job.title}',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (job.providerName != null) ...[
+                        const SizedBox(height: 4),
                         Text(
-                          'Lamar: ${job.title}',
+                          job.providerName!,
                           style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.link,
                           ),
-                        ),
-                        if (job.providerName != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            job.providerName!,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF7DD3FC),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 18),
-                        TextFormField(
-                          controller: nameCtrl,
-                          style: fieldStyle,
-                          cursorColor: Colors.white,
-                          decoration: _glassFieldDecoration(
-                            label: 'Nama Lengkap *',
-                            hint: 'Masukkan nama lengkap Anda',
-                          ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Nama lengkap wajib diisi'
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: phoneCtrl,
-                          style: fieldStyle,
-                          cursorColor: Colors.white,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: _glassFieldDecoration(
-                            label: 'No. HP / WhatsApp *',
-                            hint: 'Contoh: 081234567890',
-                          ),
-                          validator: (v) {
-                            final val = v?.trim() ?? '';
-                            if (val.isEmpty) {
-                              return 'No. HP / WhatsApp wajib diisi';
-                            }
-                            if (!RegExp(r'^[0-9]+$').hasMatch(val)) {
-                              return 'No. HP / WhatsApp harus berupa angka';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: majorCtrl,
-                          style: fieldStyle,
-                          cursorColor: Colors.white,
-                          decoration: _glassFieldDecoration(
-                            label: 'Jurusan / Universitas *',
-                            hint: 'Contoh: Teknik Informatika - UNTIDAR',
-                          ),
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Jurusan / Universitas wajib diisi'
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: noteCtrl,
-                          style: fieldStyle,
-                          cursorColor: Colors.white,
-                          maxLines: 3,
-                          decoration: _glassFieldDecoration(
-                            label: 'Catatan / Portofolio Singkat (Opsional)',
-                            hint:
-                                'Tulis pengalaman singkat atau link CV/GitHub...',
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              style: TextButton.styleFrom(
-                                foregroundColor:
-                                    Colors.white.withValues(alpha: 0.8),
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 20),
-                                shape: const StadiumBorder(),
-                              ),
-                              child: const Text('Batal'),
-                            ),
-                            const SizedBox(width: 8),
-                            FilledButton(
-                              onPressed: () {
-                                if (formKey.currentState?.validate() ??
-                                    false) {
-                                  Navigator.pop(ctx, true);
-                                }
-                              },
-                              style: FilledButton.styleFrom(
-                                backgroundColor:
-                                    Colors.white.withValues(alpha: 0.18),
-                                foregroundColor: Colors.white,
-                                minimumSize: const Size(0, 44),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 22),
-                                shape: const StadiumBorder(),
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.35),
-                                ),
-                              ),
-                              child: const Text(
-                                'Kirim Lamaran',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
                         ),
                       ],
-                    ),
+                      const SizedBox(height: 18),
+                      TextFormField(
+                        controller: nameCtrl,
+                        style: fieldStyle,
+                        cursorColor: AppColors.navy,
+                        decoration: _fieldDecoration(
+                          label: 'Nama Lengkap *',
+                          hint: 'Masukkan nama lengkap Anda',
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Nama lengkap wajib diisi'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: phoneCtrl,
+                        style: fieldStyle,
+                        cursorColor: AppColors.navy,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: _fieldDecoration(
+                          label: 'No. HP / WhatsApp *',
+                          hint: 'Contoh: 081234567890',
+                        ),
+                        validator: (v) {
+                          final val = v?.trim() ?? '';
+                          if (val.isEmpty) {
+                            return 'No. HP / WhatsApp wajib diisi';
+                          }
+                          if (!RegExp(r'^[0-9]+$').hasMatch(val)) {
+                            return 'No. HP / WhatsApp harus berupa angka';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: majorCtrl,
+                        style: fieldStyle,
+                        cursorColor: AppColors.navy,
+                        decoration: _fieldDecoration(
+                          label: 'Jurusan / Universitas *',
+                          hint: 'Contoh: Teknik Informatika - UNTIDAR',
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Jurusan / Universitas wajib diisi'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: noteCtrl,
+                        style: fieldStyle,
+                        cursorColor: AppColors.navy,
+                        maxLines: 3,
+                        decoration: _fieldDecoration(
+                          label: 'Catatan / Portofolio Singkat (Opsional)',
+                          hint:
+                              'Tulis pengalaman singkat atau link CV/GitHub...',
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.textSecondary,
+                              minimumSize: const Size(0, 44),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              shape: const StadiumBorder(),
+                            ),
+                            child: const Text('Batal'),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () {
+                              if (formKey.currentState?.validate() ?? false) {
+                                Navigator.pop(ctx, true);
+                              }
+                            },
+                            style: AppButtonStyles.navyGlass(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 22),
+                            ),
+                            child: const Text('Kirim Lamaran'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -270,18 +255,27 @@ class _JobsPageState extends State<JobsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Lowongan?'),
+        backgroundColor: AppColors.solid,
+        surfaceTintColor: Colors.transparent,
+        title: const Text(
+          'Hapus Lowongan?',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
         content: Text(
           'Lowongan "${job.title}" beserta data pelamarnya akan dihapus permanen.',
+          style: const TextStyle(color: AppColors.textBody),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+            ),
             child: const Text('Batal'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+            style: AppButtonStyles.dangerGlass(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
@@ -297,12 +291,12 @@ class _JobsPageState extends State<JobsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: ok ? null : const Color(0xFFDC2626),
+        backgroundColor: ok ? null : AppColors.danger,
       ),
     );
   }
 
-  // Kolom search: benar-benar transparan, garis putih tipis, sudut pil
+  // Kolom search: putih transparan, garis tipis, sudut pil
   InputDecoration _searchDecoration() {
     OutlineInputBorder border(Color color, {double width = 1}) {
       return OutlineInputBorder(
@@ -312,21 +306,22 @@ class _JobsPageState extends State<JobsPage> {
     }
 
     return InputDecoration(
-      filled: false,
+      filled: true,
+      fillColor: AppColors.glassField,
       hintText: 'Cari lowongan, nama mitra, atau daerah...',
-      hintStyle: TextStyle(
-        color: Colors.white.withValues(alpha: 0.6),
+      hintStyle: const TextStyle(
+        color: AppColors.textMuted,
         fontSize: 14,
       ),
-      prefixIcon: Icon(
+      prefixIcon: const Icon(
         Icons.search,
-        color: Colors.white.withValues(alpha: 0.75),
+        color: AppColors.textSecondary,
       ),
       suffixIcon: _searchQuery.isNotEmpty
           ? IconButton(
-              icon: Icon(
+              icon: const Icon(
                 Icons.clear,
-                color: Colors.white.withValues(alpha: 0.75),
+                color: AppColors.textSecondary,
               ),
               onPressed: () {
                 _searchCtrl.clear();
@@ -335,9 +330,9 @@ class _JobsPageState extends State<JobsPage> {
             )
           : null,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      border: border(Colors.white.withValues(alpha: 0.35)),
-      enabledBorder: border(Colors.white.withValues(alpha: 0.35)),
-      focusedBorder: border(Colors.white, width: 1.5),
+      border: border(AppColors.border),
+      enabledBorder: border(AppColors.border),
+      focusedBorder: border(AppColors.navy, width: 1.5),
     );
   }
 
@@ -358,10 +353,9 @@ class _JobsPageState extends State<JobsPage> {
         isEmpty: (list) => list.isEmpty,
         emptyText: 'Belum ada lowongan magang tersedia.',
         builder: (context, items) {
-          // Padding atas diperkecil supaya search tidak jauh dari header
           final padding = isWide
-              ? const EdgeInsets.fromLTRB(28, 14, 28, 28)
-              : const EdgeInsets.fromLTRB(16, 12, 16, 16);
+              ? const EdgeInsets.fromLTRB(28, 20, 28, 28)
+              : const EdgeInsets.fromLTRB(16, 14, 16, 16);
           return LayoutBuilder(
             builder: (context, constraints) {
               const spacing = 16.0;
@@ -387,6 +381,7 @@ class _JobsPageState extends State<JobsPage> {
                     }).toList();
 
               return RefreshIndicator(
+                color: AppColors.navy,
                 onRefresh: jobs.load,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -394,28 +389,34 @@ class _JobsPageState extends State<JobsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // 3. Kolom pencarian
                       if (isStudent) ...[
-                        TextField(
-                          controller: _searchCtrl,
-                          onChanged: (val) =>
-                              setState(() => _searchQuery = val),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
+                        DashboardReveal(
+                          order: 3,
+                          child: TextField(
+                            controller: _searchCtrl,
+                            onChanged: (val) =>
+                                setState(() => _searchQuery = val),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                            ),
+                            cursorColor: AppColors.navy,
+                            decoration: _searchDecoration(),
                           ),
-                          cursorColor: Colors.white,
-                          decoration: _searchDecoration(),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
                       ],
                       if (filtered.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 32),
-                          child: Center(
-                            child: Text(
-                              'Tidak ada lowongan yang sesuai dengan pencarian.',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.7),
+                        const DashboardReveal(
+                          order: 4,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 32),
+                            child: Center(
+                              child: Text(
+                                'Tidak ada lowongan yang sesuai dengan pencarian.',
+                                style:
+                                    TextStyle(color: AppColors.textSecondary),
                               ),
                             ),
                           ),
@@ -425,34 +426,34 @@ class _JobsPageState extends State<JobsPage> {
                           spacing: spacing,
                           runSpacing: spacing,
                           children: [
-                            for (final job in filtered)
+                            // 4+. Kartu lowongan muncul satu per satu
+                            for (final (i, job) in filtered.indexed)
                               SizedBox(
                                 width: cardWidth,
-                                child: _JobCard(
-                                  job: job,
-                                  isStudent: isStudent,
-                                  isProvider: isProvider,
-                                  isSubmitting:
-                                      apps.submitting || jobs.submitting,
-                                  onApply: () => _showApplyDialog(context, job),
-                                  onDelete: () =>
-                                      _confirmDeleteJob(context, job),
-                                  onEdit: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => JobFormPage(job: job),
+                                child: DashboardReveal(
+                                  order: 4 + i,
+                                  child: _JobCard(
+                                    job: job,
+                                    isStudent: isStudent,
+                                    isProvider: isProvider,
+                                    isSubmitting:
+                                        apps.submitting || jobs.submitting,
+                                    onApply: () =>
+                                        _showApplyDialog(context, job),
+                                    onDelete: () =>
+                                        _confirmDeleteJob(context, job),
+                                    // Pakai animasi fade up
+                                    onEdit: () => openPage(
+                                      context,
+                                      (_) => JobFormPage(job: job),
+                                    ),
+                                    onViewProvider: () => openPage(
+                                      context,
+                                      (_) => ProviderProfilePage(
+                                        providerId: job.providerId,
+                                      ),
                                     ),
                                   ),
-                                  onViewProvider: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => ProviderProfilePage(
-                                          providerId: job.providerId,
-                                        ),
-                                      ),
-                                    );
-                                  },
                                 ),
                               ),
                           ],
@@ -494,7 +495,7 @@ class _JobCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOpen = job.status.toLowerCase() == 'open';
 
-    // Kotak lowongan: kaca, sudut tetap 16
+    // Kartu kaca terang, sudut 16
     return GlassPanel(
       radius: 16,
       padding: const EdgeInsets.all(18),
@@ -508,12 +509,12 @@ class _JobCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: AppColors.tint,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.business_rounded,
-                  color: Colors.white,
+                  color: AppColors.navy,
                   size: 22,
                 ),
               ),
@@ -529,7 +530,7 @@ class _JobCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -541,7 +542,7 @@ class _JobCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF7DD3FC),
+                          color: AppColors.link,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -550,10 +551,10 @@ class _JobCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.location_on_outlined,
                             size: 14,
-                            color: Colors.white.withValues(alpha: 0.65),
+                            color: AppColors.textSecondary,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -561,9 +562,9 @@ class _JobCard extends StatelessWidget {
                               job.location!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 12,
-                                color: Colors.white.withValues(alpha: 0.65),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ),
@@ -578,9 +579,7 @@ class _JobCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: isOpen
-                      ? const Color(0xFF22C55E).withValues(alpha: 0.2)
-                      : Colors.white.withValues(alpha: 0.10),
+                  color: isOpen ? AppColors.successBg : AppColors.neutralBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -589,8 +588,8 @@ class _JobCard extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: isOpen
-                        ? const Color(0xFF86EFAC)
-                        : Colors.white.withValues(alpha: 0.6),
+                        ? AppColors.successText
+                        : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -600,40 +599,65 @@ class _JobCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: AppColors.tint,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+              border: Border.all(color: AppColors.borderBlueStrong),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   Icons.people_outline,
                   size: 15,
-                  color: Colors.white.withValues(alpha: 0.75),
+                  color: AppColors.navy,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   'Kuota: ${job.quota} peserta',
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: AppColors.navy,
                   ),
                 ),
               ],
             ),
           ),
+          // Deskripsi di kotak kaca kecil
           if (job.description.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(
-              job.description,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.5,
-                height: 1.45,
-                color: Colors.white.withValues(alpha: 0.75),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                color: AppColors.glassField,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Deskripsi',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    job.description,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      height: 1.45,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -645,16 +669,7 @@ class _JobCard extends StatelessWidget {
                 onPressed: (!isOpen || isSubmitting) ? null : onApply,
                 icon: const Icon(Icons.send_rounded, size: 16),
                 label: const Text('Lamar Sekarang'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.18),
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.white.withValues(alpha: 0.06),
-                  disabledForegroundColor:
-                      Colors.white.withValues(alpha: 0.45),
-                  minimumSize: const Size(0, 44),
-                  shape: const StadiumBorder(),
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
-                ),
+                style: AppButtonStyles.navyGlass(),
               ),
             ),
           ],
@@ -662,33 +677,24 @@ class _JobCard extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
+                // Edit: kaca biru muda (sama dengan "Lamar Sekarang")
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.icon(
                     onPressed: isSubmitting ? null : onEdit,
                     icon: const Icon(Icons.edit_outlined, size: 18),
                     label: const Text('Edit'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      foregroundColor: Colors.white,
-                      side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.35)),
-                      shape: const StadiumBorder(),
-                    ),
+                    style: AppButtonStyles.navyGlass(),
                   ),
                 ),
                 const SizedBox(width: 8),
+                // Hapus: kaca merah muda lembut
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.icon(
                     onPressed: isSubmitting ? null : onDelete,
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
                     label: const Text('Hapus'),
-                    style: OutlinedButton.styleFrom(
+                    style: AppButtonStyles.dangerGlass(
                       minimumSize: const Size(0, 44),
-                      foregroundColor: const Color(0xFFFCA5A5),
-                      side: BorderSide(
-                        color: const Color(0xFFFCA5A5).withValues(alpha: 0.5),
-                      ),
-                      shape: const StadiumBorder(),
                     ),
                   ),
                 ),

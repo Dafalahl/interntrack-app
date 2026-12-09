@@ -38,6 +38,37 @@ void main() {
   );
 }
 
+/// Transisi global untuk semua Navigator.push(MaterialPageRoute(...)):
+/// masuk = fade in + naik, keluar = fade out + turun.
+class _FadeUpPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _FadeUpPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.06),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
 class InternTrackApp extends StatelessWidget {
   const InternTrackApp({super.key});
 
@@ -64,6 +95,13 @@ class InternTrackApp extends StatelessWidget {
           surface: Colors.white,
         ),
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        // Semua perpindahan halaman: fade in up / fade out down
+        pageTransitionsTheme: PageTransitionsTheme(
+          builders: {
+            for (final platform in TargetPlatform.values)
+              platform: const _FadeUpPageTransitionsBuilder(),
+          },
+        ),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
           foregroundColor: Color(0xFF0F172A),
@@ -128,6 +166,8 @@ class InternTrackApp extends StatelessWidget {
   }
 }
 
+/// Login dan dashboard sudah punya animasi masuk/keluar sendiri,
+/// jadi di sini cukup ganti halaman langsung.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
