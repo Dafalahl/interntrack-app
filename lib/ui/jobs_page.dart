@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +8,7 @@ import '../data/models.dart';
 import '../state/applications_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/jobs_controller.dart';
+import 'glass.dart';
 import 'provider_profile_page.dart';
 import 'job_form_page.dart';
 import 'responsive_layout.dart';
@@ -28,6 +31,42 @@ class _JobsPageState extends State<JobsPage> {
     super.dispose();
   }
 
+  // Dekorasi kolom isian: putih kaca, garis putih tipis
+  InputDecoration _glassFieldDecoration({
+    required String label,
+    required String hint,
+  }) {
+    OutlineInputBorder border(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: Colors.white.withValues(alpha: 0.10),
+      labelStyle: TextStyle(
+        color: Colors.white.withValues(alpha: 0.75),
+        fontSize: 14,
+      ),
+      floatingLabelStyle: const TextStyle(color: Colors.white),
+      hintStyle: TextStyle(
+        color: Colors.white.withValues(alpha: 0.45),
+        fontSize: 13,
+      ),
+      errorStyle: const TextStyle(color: Color(0xFFFCA5A5)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      border: border(Colors.white.withValues(alpha: 0.30)),
+      enabledBorder: border(Colors.white.withValues(alpha: 0.30)),
+      focusedBorder: border(Colors.white, width: 1.5),
+      errorBorder: border(const Color(0xFFFCA5A5)),
+      focusedErrorBorder: border(const Color(0xFFFCA5A5), width: 1.5),
+    );
+  }
+
   Future<void> _showApplyDialog(BuildContext context, JobPosting job) async {
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController();
@@ -36,96 +75,177 @@ class _JobsPageState extends State<JobsPage> {
     final noteCtrl = TextEditingController();
     final apps = context.read<ApplicationsController>();
 
+    const fieldStyle = TextStyle(color: Colors.white, fontSize: 14);
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Lamar: ${job.title}'),
-        content: SizedBox(
-          width: 400,
-          child: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (job.providerName != null) ...[
-                    Text(
-                      job.providerName!,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF475569),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextFormField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama Lengkap *',
-                      hintText: 'Masukkan nama lengkap Anda',
-                    ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Nama lengkap wajib diisi'
-                        : null,
+      barrierColor: Colors.black.withValues(alpha: 0.55),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                decoration: BoxDecoration(
+                  // warna hitam kebiruan seperti background aplikasi
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      const Color(0xFF1E3A8A).withValues(alpha: 0.55),
+                      const Color(0xFF050B1F).withValues(alpha: 0.88),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: phoneCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(
-                      labelText: 'No. HP / WhatsApp *',
-                      hintText: 'Contoh: 081234567890',
-                    ),
-                    validator: (v) {
-                      final val = v?.trim() ?? '';
-                      if (val.isEmpty) return 'No. HP / WhatsApp wajib diisi';
-                      if (!RegExp(r'^[0-9]+$').hasMatch(val)) {
-                        return 'No. HP / WhatsApp harus berupa angka';
-                      }
-                      return null;
-                    },
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: majorCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Jurusan / Universitas *',
-                      hintText: 'Contoh: Teknik Informatika - UNTIDAR',
+                ),
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+                child: SingleChildScrollView(
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Lamar: ${job.title}',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (job.providerName != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            job.providerName!,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF7DD3FC),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        TextFormField(
+                          controller: nameCtrl,
+                          style: fieldStyle,
+                          cursorColor: Colors.white,
+                          decoration: _glassFieldDecoration(
+                            label: 'Nama Lengkap *',
+                            hint: 'Masukkan nama lengkap Anda',
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Nama lengkap wajib diisi'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: phoneCtrl,
+                          style: fieldStyle,
+                          cursorColor: Colors.white,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: _glassFieldDecoration(
+                            label: 'No. HP / WhatsApp *',
+                            hint: 'Contoh: 081234567890',
+                          ),
+                          validator: (v) {
+                            final val = v?.trim() ?? '';
+                            if (val.isEmpty) {
+                              return 'No. HP / WhatsApp wajib diisi';
+                            }
+                            if (!RegExp(r'^[0-9]+$').hasMatch(val)) {
+                              return 'No. HP / WhatsApp harus berupa angka';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: majorCtrl,
+                          style: fieldStyle,
+                          cursorColor: Colors.white,
+                          decoration: _glassFieldDecoration(
+                            label: 'Jurusan / Universitas *',
+                            hint: 'Contoh: Teknik Informatika - UNTIDAR',
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Jurusan / Universitas wajib diisi'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: noteCtrl,
+                          style: fieldStyle,
+                          cursorColor: Colors.white,
+                          maxLines: 3,
+                          decoration: _glassFieldDecoration(
+                            label: 'Catatan / Portofolio Singkat (Opsional)',
+                            hint:
+                                'Tulis pengalaman singkat atau link CV/GitHub...',
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              style: TextButton.styleFrom(
+                                foregroundColor:
+                                    Colors.white.withValues(alpha: 0.8),
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 20),
+                                shape: const StadiumBorder(),
+                              ),
+                              child: const Text('Batal'),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton(
+                              onPressed: () {
+                                if (formKey.currentState?.validate() ??
+                                    false) {
+                                  Navigator.pop(ctx, true);
+                                }
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.18),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 22),
+                                shape: const StadiumBorder(),
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: const Text(
+                                'Kirim Lamaran',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Jurusan / Universitas wajib diisi'
-                        : null,
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: noteCtrl,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan / Portofolio Singkat (Opsional)',
-                      hintText: 'Tulis pengalaman singkat atau link CV/GitHub...',
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Navigator.pop(ctx, true);
-              }
-            },
-            child: const Text('Kirim Lamaran'),
-          ),
-        ],
       ),
     );
 
@@ -182,6 +302,45 @@ class _JobsPageState extends State<JobsPage> {
     );
   }
 
+  // Kolom search: benar-benar transparan, garis putih tipis, sudut pil
+  InputDecoration _searchDecoration() {
+    OutlineInputBorder border(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return InputDecoration(
+      filled: false,
+      hintText: 'Cari lowongan, nama mitra, atau daerah...',
+      hintStyle: TextStyle(
+        color: Colors.white.withValues(alpha: 0.6),
+        fontSize: 14,
+      ),
+      prefixIcon: Icon(
+        Icons.search,
+        color: Colors.white.withValues(alpha: 0.75),
+      ),
+      suffixIcon: _searchQuery.isNotEmpty
+          ? IconButton(
+              icon: Icon(
+                Icons.clear,
+                color: Colors.white.withValues(alpha: 0.75),
+              ),
+              onPressed: () {
+                _searchCtrl.clear();
+                setState(() => _searchQuery = '');
+              },
+            )
+          : null,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      border: border(Colors.white.withValues(alpha: 0.35)),
+      enabledBorder: border(Colors.white.withValues(alpha: 0.35)),
+      focusedBorder: border(Colors.white, width: 1.5),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
@@ -199,7 +358,10 @@ class _JobsPageState extends State<JobsPage> {
         isEmpty: (list) => list.isEmpty,
         emptyText: 'Belum ada lowongan magang tersedia.',
         builder: (context, items) {
-          final padding = EdgeInsets.all(isWide ? 28 : 16);
+          // Padding atas diperkecil supaya search tidak jauh dari header
+          final padding = isWide
+              ? const EdgeInsets.fromLTRB(28, 14, 28, 28)
+              : const EdgeInsets.fromLTRB(16, 12, 16, 16);
           return LayoutBuilder(
             builder: (context, constraints) {
               const spacing = 16.0;
@@ -214,9 +376,13 @@ class _JobsPageState extends State<JobsPage> {
               final filtered = query.isEmpty
                   ? items
                   : items.where((job) {
-                      final titleMatch = job.title.toLowerCase().contains(query);
-                      final providerMatch = (job.providerName ?? '').toLowerCase().contains(query);
-                      final locationMatch = (job.location ?? '').toLowerCase().contains(query);
+                      final titleMatch =
+                          job.title.toLowerCase().contains(query);
+                      final providerMatch = (job.providerName ?? '')
+                          .toLowerCase()
+                          .contains(query);
+                      final locationMatch =
+                          (job.location ?? '').toLowerCase().contains(query);
                       return titleMatch || providerMatch || locationMatch;
                     }).toList();
 
@@ -231,28 +397,27 @@ class _JobsPageState extends State<JobsPage> {
                       if (isStudent) ...[
                         TextField(
                           controller: _searchCtrl,
-                          onChanged: (val) => setState(() => _searchQuery = val),
-                          decoration: InputDecoration(
-                            hintText: 'Cari lowongan, nama mitra, atau daerah...',
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear),
-                                    onPressed: () {
-                                      _searchCtrl.clear();
-                                      setState(() => _searchQuery = '');
-                                    },
-                                  )
-                                : null,
+                          onChanged: (val) =>
+                              setState(() => _searchQuery = val),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
                           ),
+                          cursorColor: Colors.white,
+                          decoration: _searchDecoration(),
                         ),
                         const SizedBox(height: 16),
                       ],
                       if (filtered.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 32),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
                           child: Center(
-                            child: Text('Tidak ada lowongan yang sesuai dengan pencarian.'),
+                            child: Text(
+                              'Tidak ada lowongan yang sesuai dengan pencarian.',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                              ),
+                            ),
                           ),
                         )
                       else
@@ -267,9 +432,11 @@ class _JobsPageState extends State<JobsPage> {
                                   job: job,
                                   isStudent: isStudent,
                                   isProvider: isProvider,
-                                  isSubmitting: apps.submitting || jobs.submitting,
+                                  isSubmitting:
+                                      apps.submitting || jobs.submitting,
                                   onApply: () => _showApplyDialog(context, job),
-                                  onDelete: () => _confirmDeleteJob(context, job),
+                                  onDelete: () =>
+                                      _confirmDeleteJob(context, job),
                                   onEdit: () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -327,194 +494,208 @@ class _JobCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOpen = job.status.toLowerCase() == 'open';
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.business_rounded,
-                    color: Color(0xFF1E3A8A),
-                    size: 22,
-                  ),
+    // Kotak lowongan: kaca, sudut tetap 16
+    return GlassPanel(
+      radius: 16,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        job.title,
+                child: const Icon(
+                  Icons.business_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      job.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    InkWell(
+                      onTap: onViewProvider,
+                      child: Text(
+                        '${job.providerName ?? 'Mitra Industri'} • Lihat Profil',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          fontSize: 13,
+                          color: Color(0xFF7DD3FC),
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
+                    ),
+                    if (job.location != null && job.location!.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      InkWell(
-                        onTap: onViewProvider,
-                        child: Text(
-                          '${job.providerName ?? 'Mitra Industri'} • Lihat Profil',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF0284C7),
-                            fontWeight: FontWeight.w500,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: Colors.white.withValues(alpha: 0.65),
                           ),
-                        ),
-                      ),
-                      if (job.location != null && job.location!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF64748B)),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                job.location!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              job.location!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white.withValues(alpha: 0.65),
                               ),
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: isOpen
+                      ? const Color(0xFF22C55E).withValues(alpha: 0.2)
+                      : Colors.white.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  isOpen ? 'Dibuka' : 'Ditutup',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isOpen
+                        ? const Color(0xFF86EFAC)
+                        : Colors.white.withValues(alpha: 0.6),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.people_outline,
+                  size: 15,
+                  color: Colors.white.withValues(alpha: 0.75),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Kuota: ${job.quota} peserta',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (job.description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              job.description,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.45,
+                color: Colors.white.withValues(alpha: 0.75),
+              ),
+            ),
+          ],
+          if (isStudent) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: (!isOpen || isSubmitting) ? null : onApply,
+                icon: const Icon(Icons.send_rounded, size: 16),
+                label: const Text('Lamar Sekarang'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.18),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.white.withValues(alpha: 0.06),
+                  disabledForegroundColor:
+                      Colors.white.withValues(alpha: 0.45),
+                  minimumSize: const Size(0, 44),
+                  shape: const StadiumBorder(),
+                  side: BorderSide(color: Colors.white.withValues(alpha: 0.35)),
+                ),
+              ),
+            ),
+          ],
+          if (isProvider) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isSubmitting ? null : onEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.35)),
+                      shape: const StadiumBorder(),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: isOpen
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    isOpen ? 'Dibuka' : 'Ditutup',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isOpen
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFF64748B),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: isSubmitting ? null : onDelete,
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text('Hapus'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      foregroundColor: const Color(0xFFFCA5A5),
+                      side: BorderSide(
+                        color: const Color(0xFFFCA5A5).withValues(alpha: 0.5),
+                      ),
+                      shape: const StadiumBorder(),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.people_outline,
-                      size: 15, color: Color(0xFF475569)),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Kuota: ${job.quota} peserta',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (job.description.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                job.description,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  height: 1.45,
-                  color: Color(0xFF475569),
-                ),
-              ),
-            ],
-            if (isStudent) ...[
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: (!isOpen || isSubmitting) ? null : onApply,
-                  icon: const Icon(Icons.send_rounded, size: 16),
-                  label: const Text('Lamar Sekarang'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (isProvider) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: isSubmitting ? null : onEdit,
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 42),
-                        foregroundColor: const Color(0xFF1E3A8A),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: isSubmitting ? null : onDelete,
-                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: const Text('Hapus'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 42),
-                        foregroundColor: const Color(0xFFDC2626),
-                        side: const BorderSide(color: Color(0xFFFCA5A5)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

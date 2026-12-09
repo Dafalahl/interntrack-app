@@ -30,11 +30,14 @@ class StateView<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (state) {
       Idle() || Loading(previous: null) => const Center(
-          child: CircularProgressIndicator(),
+          child: CircularProgressIndicator(color: Colors.white),
         ),
       Loading(:final previous?) => Column(
           children: [
-            const LinearProgressIndicator(),
+            const LinearProgressIndicator(
+              color: Colors.white,
+              backgroundColor: Colors.transparent,
+            ),
             Expanded(child: builder(context, previous)),
           ],
         ),
@@ -44,9 +47,14 @@ class StateView<T> extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 60),
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline,
+                  size: 48, color: Color(0xFFFCA5A5)),
               const SizedBox(height: 12),
-              Text(message, textAlign: TextAlign.center),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
               const SizedBox(height: 16),
               Center(
                 child: ElevatedButton(
@@ -104,7 +112,9 @@ class StateView<T> extends StatelessWidget {
                           Text(
                             emptyText,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.grey),
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.7),
+                            ),
                           ),
                         ],
                       )
