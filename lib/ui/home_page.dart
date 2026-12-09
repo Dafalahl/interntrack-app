@@ -428,6 +428,20 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           IconButton(
+            tooltip: 'Profil',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => isProvider
+                      ? const ProviderProfilePage(isEditable: true)
+                      : const StudentProfilePage(isEditable: true),
+                ),
+              );
+            },
+            icon: const Icon(Icons.person_outline),
+          ),
+          IconButton(
             tooltip: 'Keluar',
             onPressed: _confirmLogout,
             icon: const Icon(Icons.logout_rounded),
