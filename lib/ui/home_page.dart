@@ -28,6 +28,10 @@ class _HomePageState extends State<HomePage>
   // ===== PENGATURAN TAMPILAN =====
   static const double _sidebarWide = 244; // lebar sidebar saat dibuka
   static const double _sidebarNarrow = 84; // lebar sidebar saat dikecilkan
+  static const double _sidebarPadH = 12; // jarak isi sidebar ke tepi kiri/kanan
+  // Lama & gaya animasi buka/tutup sidebar
+  static const Duration _sidebarAnim = Duration(milliseconds: 320);
+  static const Curve _sidebarCurve = Curves.easeInOutCubic;
   // false = blok menu aktif selebar ikon + tulisan, true = selebar sidebar
   static const bool _navBlockFullWidth = false;
   // ===============================
@@ -205,7 +209,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // Sidebar kaca biru muda (tampilan lebar) - menempel penuh, tanpa round
+  // Sidebar kaca biru muda (tampilan lebar) - menempel penuh, tanpa round.
+  // Lebarnya dianimasikan oleh AnimatedContainer di build().
   Widget _buildSidebar({
     required bool isExtended,
     required bool isProvider,
@@ -213,9 +218,13 @@ class _HomePageState extends State<HomePage>
     required ApplicationsController apps,
     required double screenWidth,
   }) {
-    final crossAlign =
-        isExtended ? CrossAxisAlignment.stretch : CrossAxisAlignment.center;
-    final itemAlign = isExtended ? Alignment.centerLeft : Alignment.center;
+    final content = _buildSidebarContent(
+      isExtended: isExtended,
+      isProvider: isProvider,
+      queueCount: queueCount,
+      apps: apps,
+      screenWidth: screenWidth,
+    );
 
     // Panel sidebar: hanya memudar (tidak bergeser)
     return DashboardReveal(
@@ -228,200 +237,232 @@ class _HomePageState extends State<HomePage>
         border: const Border(
           right: BorderSide(color: AppColors.borderBlue),
         ),
-        padding: EdgeInsets.symmetric(
-          horizontal: isExtended ? 14 : 10,
+        padding: const EdgeInsets.symmetric(
+          horizontal: _sidebarPadH,
           vertical: 18,
         ),
-        child: Column(
-          crossAxisAlignment: crossAlign,
-          children: [
-            // 1. Logo + tombol kecilkan sidebar
-            DashboardReveal(
-              order: 1,
-              child: Row(
-                mainAxisAlignment: isExtended
-                    ? MainAxisAlignment.spaceBetween
-                    : MainAxisAlignment.center,
-                children: [
-                  if (isExtended)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: GlassDecorations.navy(12),
-                          child: const Icon(
-                            Icons.work_history_rounded,
-                            color: AppColors.onBlueGlass,
-                            size: 18,
-                          ),
+        child: isExtended
+            // Mode dibuka: isi selalu disusun selebar sidebar penuh,
+            // lalu dipotong selama sidebar masih melebar -> efek tersingkap
+            ? ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topLeft,
+                  minWidth: _sidebarWide - _sidebarPadH * 2,
+                  maxWidth: _sidebarWide - _sidebarPadH * 2,
+                  child: content,
+                ),
+              )
+            // Mode dikecilkan: ikon di tengah, ikut lebar sidebar
+            : content,
+      ),
+    );
+  }
+
+  Widget _buildSidebarContent({
+    required bool isExtended,
+    required bool isProvider,
+    required int queueCount,
+    required ApplicationsController apps,
+    required double screenWidth,
+  }) {
+    final crossAlign =
+        isExtended ? CrossAxisAlignment.stretch : CrossAxisAlignment.center;
+    final itemAlign = isExtended ? Alignment.centerLeft : Alignment.center;
+
+    return Column(
+      crossAxisAlignment: crossAlign,
+      children: [
+        // 1. Logo + tombol kecilkan sidebar
+        DashboardReveal(
+          order: 1,
+          child: Row(
+            mainAxisAlignment: isExtended
+                ? MainAxisAlignment.spaceBetween
+                : MainAxisAlignment.center,
+            children: [
+              if (isExtended)
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: GlassDecorations.navy(12),
+                        child: const Icon(
+                          Icons.work_history_rounded,
+                          color: AppColors.onBlueGlass,
+                          size: 18,
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
+                      ),
+                      const SizedBox(width: 8),
+                      const Flexible(
+                        child: Text(
                           'InternTrack',
+                          maxLines: 1,
+                          overflow: TextOverflow.clip,
+                          softWrap: false,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: AppColors.navy,
                           ),
                         ),
-                      ],
-                    ),
-                  IconButton(
-                    tooltip:
-                        isExtended ? 'Kecilkan Sidebar' : 'Perbesar Sidebar',
-                    onPressed: () {
-                      if (screenWidth < Breakpoints.desktop) return;
-                      setState(() => _sidebarExpanded = !_sidebarExpanded);
-                    },
-                    icon: Icon(
-                      isExtended ? Icons.menu_open_rounded : Icons.menu_rounded,
-                      color: AppColors.navy.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // 2. Tombol buat lowongan (khusus mitra)
-            if (isProvider) ...[
-              const SizedBox(height: 16),
-              DashboardReveal(
-                order: 2,
-                child: isExtended
-                    ? FilledButton.icon(
-                        onPressed: _openCreateJob,
-                        style: AppButtonStyles.navyGlass(
-                          minimumSize: const Size.fromHeight(42),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Buat Lowongan'),
-                      )
-                    : IconButton.filled(
-                        onPressed: _openCreateJob,
-                        tooltip: 'Buat Lowongan',
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.navyGlass,
-                          foregroundColor: AppColors.onBlueGlass,
-                          shape: const CircleBorder(
-                            side: BorderSide(
-                              color: AppColors.navyGlassBorder,
-                              width: 0.5,
-                            ),
-                          ),
-                        ),
-                        icon: const Icon(Icons.add),
                       ),
+                    ],
+                  ),
+                ),
+              IconButton(
+                tooltip: isExtended ? 'Kecilkan Sidebar' : 'Perbesar Sidebar',
+                onPressed: () {
+                  if (screenWidth < Breakpoints.desktop) return;
+                  setState(() => _sidebarExpanded = !_sidebarExpanded);
+                },
+                icon: Icon(
+                  isExtended ? Icons.menu_open_rounded : Icons.menu_rounded,
+                  color: AppColors.navy.withValues(alpha: 0.75),
+                ),
               ),
             ],
-            const SizedBox(height: 24),
-            // 3. Menu dengan pil kaca yang meluncur naik/turun
-            DashboardReveal(
-              order: 3,
-              child: _SlidingIndicator(
-                selected: _tabIndex,
-                targetKeys: _sideNavKeys,
-                radius: 28,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: crossAlign,
-                  children: [
-                    _NavItem(
-                      blockKey: _sideNavKeys[0],
-                      icon: Icons.work_outline_rounded,
-                      selectedIcon: Icons.work_rounded,
-                      label: 'Lowongan',
-                      selected: _tabIndex == 0,
-                      expanded: isExtended,
-                      fullWidth: _navBlockFullWidth,
-                      alignment: itemAlign,
-                      onTap: () => setState(() => _tabIndex = 0),
+          ),
+        ),
+        // 2. Tombol buat lowongan (khusus mitra)
+        if (isProvider) ...[
+          const SizedBox(height: 16),
+          DashboardReveal(
+            order: 2,
+            child: isExtended
+                ? FilledButton.icon(
+                    onPressed: _openCreateJob,
+                    style: AppButtonStyles.navyGlass(
+                      minimumSize: const Size.fromHeight(42),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
-                    const SizedBox(height: 8),
-                    _NavItem(
-                      blockKey: _sideNavKeys[1],
-                      icon: Icons.assignment_outlined,
-                      selectedIcon: Icons.assignment_rounded,
-                      label: isProvider ? 'Antrean Pelamar' : 'Lamaran Saya',
-                      selected: _tabIndex == 1,
-                      expanded: isExtended,
-                      fullWidth: _navBlockFullWidth,
-                      alignment: itemAlign,
-                      badge: queueCount,
-                      onTap: () => setState(() => _tabIndex = 1),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Buat Lowongan'),
+                  )
+                : IconButton.filled(
+                    onPressed: _openCreateJob,
+                    tooltip: 'Buat Lowongan',
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppColors.navyGlass,
+                      foregroundColor: AppColors.onBlueGlass,
+                      shape: const CircleBorder(
+                        side: BorderSide(
+                          color: AppColors.navyGlassBorder,
+                          width: 0.5,
+                        ),
+                      ),
                     ),
-                  ],
+                    icon: const Icon(Icons.add),
+                  ),
+          ),
+        ],
+        const SizedBox(height: 24),
+        // 3. Menu dengan pil kaca yang meluncur naik/turun
+        DashboardReveal(
+          order: 3,
+          child: _SlidingIndicator(
+            selected: _tabIndex,
+            targetKeys: _sideNavKeys,
+            radius: 28,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: crossAlign,
+              children: [
+                _NavItem(
+                  blockKey: _sideNavKeys[0],
+                  icon: Icons.work_outline_rounded,
+                  selectedIcon: Icons.work_rounded,
+                  label: 'Lowongan',
+                  selected: _tabIndex == 0,
+                  expanded: isExtended,
+                  fullWidth: _navBlockFullWidth,
+                  alignment: itemAlign,
+                  onTap: () => setState(() => _tabIndex = 0),
+                ),
+                const SizedBox(height: 8),
+                _NavItem(
+                  blockKey: _sideNavKeys[1],
+                  icon: Icons.assignment_outlined,
+                  selectedIcon: Icons.assignment_rounded,
+                  label: isProvider ? 'Antrean Pelamar' : 'Lamaran Saya',
+                  selected: _tabIndex == 1,
+                  expanded: isExtended,
+                  fullWidth: _navBlockFullWidth,
+                  alignment: itemAlign,
+                  badge: queueCount,
+                  onTap: () => setState(() => _tabIndex = 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const Spacer(),
+        // 4-5. Sinkronkan & Keluar
+        if (isExtended) ...[
+          DashboardReveal(
+            order: 4,
+            child: TextButton.icon(
+              onPressed: apps.syncing ? null : _triggerSync,
+              style: TextButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                foregroundColor: AppColors.textOnSidebar,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                shape: const StadiumBorder(),
+              ),
+              icon: Badge.count(
+                count: queueCount,
+                isLabelVisible: queueCount > 0,
+                child: const Icon(Icons.sync_rounded, size: 20),
+              ),
+              label: const Text('Sinkronkan'),
+            ),
+          ),
+          DashboardReveal(
+            order: 5,
+            child: TextButton.icon(
+              onPressed: _confirmLogout,
+              style: TextButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                foregroundColor: AppColors.danger,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                shape: const StadiumBorder(),
+              ),
+              icon: const Icon(Icons.logout_rounded, size: 20),
+              label: const Text('Keluar'),
+            ),
+          ),
+        ] else ...[
+          DashboardReveal(
+            order: 4,
+            child: IconButton(
+              tooltip: 'Sinkronkan',
+              onPressed: apps.syncing ? null : _triggerSync,
+              icon: Badge.count(
+                count: queueCount,
+                isLabelVisible: queueCount > 0,
+                child: const Icon(
+                  Icons.sync_rounded,
+                  color: AppColors.textOnSidebar,
                 ),
               ),
             ),
-            const Spacer(),
-            // 4-5. Sinkronkan & Keluar
-            if (isExtended) ...[
-              DashboardReveal(
-                order: 4,
-                child: TextButton.icon(
-                  onPressed: apps.syncing ? null : _triggerSync,
-                  style: TextButton.styleFrom(
-                    alignment: Alignment.centerLeft,
-                    foregroundColor: AppColors.textOnSidebar,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    shape: const StadiumBorder(),
-                  ),
-                  icon: Badge.count(
-                    count: queueCount,
-                    isLabelVisible: queueCount > 0,
-                    child: const Icon(Icons.sync_rounded, size: 20),
-                  ),
-                  label: const Text('Sinkronkan'),
-                ),
+          ),
+          DashboardReveal(
+            order: 5,
+            child: IconButton(
+              tooltip: 'Keluar',
+              onPressed: _confirmLogout,
+              icon: const Icon(
+                Icons.logout_rounded,
+                color: AppColors.danger,
               ),
-              DashboardReveal(
-                order: 5,
-                child: TextButton.icon(
-                  onPressed: _confirmLogout,
-                  style: TextButton.styleFrom(
-                    alignment: Alignment.centerLeft,
-                    foregroundColor: AppColors.danger,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 12),
-                    shape: const StadiumBorder(),
-                  ),
-                  icon: const Icon(Icons.logout_rounded, size: 20),
-                  label: const Text('Keluar'),
-                ),
-              ),
-            ] else ...[
-              DashboardReveal(
-                order: 4,
-                child: IconButton(
-                  tooltip: 'Sinkronkan',
-                  onPressed: apps.syncing ? null : _triggerSync,
-                  icon: Badge.count(
-                    count: queueCount,
-                    isLabelVisible: queueCount > 0,
-                    child: const Icon(
-                      Icons.sync_rounded,
-                      color: AppColors.textOnSidebar,
-                    ),
-                  ),
-                ),
-              ),
-              DashboardReveal(
-                order: 5,
-                child: IconButton(
-                  tooltip: 'Keluar',
-                  onPressed: _confirmLogout,
-                  icon: const Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.danger,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -448,7 +489,10 @@ class _HomePageState extends State<HomePage>
             body: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
+                // Sidebar: lebarnya bergeser halus saat dibuka/ditutup
+                AnimatedContainer(
+                  duration: _sidebarAnim,
+                  curve: _sidebarCurve,
                   width: isExtended ? _sidebarWide : _sidebarNarrow,
                   child: _buildSidebar(
                     isExtended: isExtended,
@@ -818,7 +862,9 @@ class _SlidingIndicatorState extends State<_SlidingIndicator> {
 }
 
 /// Item menu desktop (tanpa latar sendiri; latarnya dari _SlidingIndicator).
-class _NavItem extends StatelessWidget {
+/// Hover: tanpa warna abu-abu, tulisan + ikon sedikit membesar
+/// (hanya untuk menu yang belum dipilih).
+class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.blockKey,
     required this.icon,
@@ -844,66 +890,101 @@ class _NavItem extends StatelessWidget {
   final Alignment alignment;
 
   @override
-  Widget build(BuildContext context) {
-    final target = selected ? AppColors.onBlueGlass : AppColors.textOnSidebar;
+  State<_NavItem> createState() => _NavItemState();
+}
 
-    final block = Material(
-      key: blockKey,
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: onTap,
-        child: Padding(
-          padding: expanded
-              ? const EdgeInsets.symmetric(horizontal: 18, vertical: 12)
-              : const EdgeInsets.all(12),
-          child: TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: target),
-            duration: const Duration(milliseconds: 250),
-            builder: (context, color, _) {
-              Widget iconWidget = Icon(
-                selected ? selectedIcon : icon,
-                color: color,
-                size: 22,
-              );
-              if (badge > 0) {
-                iconWidget = Badge.count(count: badge, child: iconWidget);
-              }
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  iconWidget,
-                  if (expanded) ...[
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: color,
+class _NavItemState extends State<_NavItem> {
+  // ===== PENGATURAN HOVER MENU =====
+  static const double _hoverScale = 1.08; // seberapa besar zoom saat hover
+  static const Duration _hoverAnim = Duration(milliseconds: 180);
+  // =================================
+
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final target =
+        widget.selected ? AppColors.onBlueGlass : AppColors.textOnSidebar;
+    // Zoom hanya saat kursor di atas menu yang BELUM dipilih
+    final zoom = _hovering && !widget.selected;
+
+    final block = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: Material(
+        key: widget.blockKey,
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: widget.onTap,
+          // Hilangkan efek abu-abu (hover, tekan, riak)
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          splashFactory: NoSplash.splashFactory,
+          child: Padding(
+            padding: widget.expanded
+                ? const EdgeInsets.symmetric(horizontal: 18, vertical: 12)
+                : const EdgeInsets.all(12),
+            child: AnimatedScale(
+              scale: zoom ? _hoverScale : 1.0,
+              duration: _hoverAnim,
+              curve: Curves.easeOutCubic,
+              alignment: widget.expanded
+                  ? Alignment.centerLeft
+                  : Alignment.center,
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: target),
+                duration: const Duration(milliseconds: 250),
+                builder: (context, color, _) {
+                  Widget iconWidget = Icon(
+                    widget.selected ? widget.selectedIcon : widget.icon,
+                    color: color,
+                    size: 22,
+                  );
+                  if (widget.badge > 0) {
+                    iconWidget =
+                        Badge.count(count: widget.badge, child: iconWidget);
+                  }
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      iconWidget,
+                      if (widget.expanded) ...[
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: widget.selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: color,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ],
-              );
-            },
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
     );
 
-    if (fullWidth && expanded) return block;
-    return Align(alignment: alignment, child: block);
+    if (widget.fullWidth && widget.expanded) return block;
+    return Align(alignment: widget.alignment, child: block);
   }
 }
 
-/// Menu bawah versi HP: ikon di atas, tulisan di bawah
-class _MobileNavItem extends StatelessWidget {
+/// Menu bawah versi HP: ikon di atas, tulisan di bawah.
+/// Saat disentuh (atau di-hover kursor), ikon + tulisan menu yang
+/// BELUM dipilih sedikit membesar; setelah terpilih kembali normal.
+class _MobileNavItem extends StatefulWidget {
   const _MobileNavItem({
     required this.pillKey,
     required this.icon,
@@ -923,45 +1004,89 @@ class _MobileNavItem extends StatelessWidget {
   final int badge;
 
   @override
+  State<_MobileNavItem> createState() => _MobileNavItemState();
+}
+
+class _MobileNavItemState extends State<_MobileNavItem> {
+  // ===== PENGATURAN ZOOM MENU HP =====
+  static const double _iconScale = 1.15; // zoom ikon saat disentuh
+  static const double _labelScale = 1.08; // zoom tulisan saat disentuh
+  static const Duration _zoomAnim = Duration(milliseconds: 160);
+  // ===================================
+
+  bool _pressed = false;
+  bool _hovering = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final iconTarget =
-        selected ? AppColors.onBlueGlass : AppColors.textOnSidebar;
-    final labelTarget = selected ? AppColors.navy : AppColors.textSecondary;
+        widget.selected ? AppColors.onBlueGlass : AppColors.textOnSidebar;
+    final labelTarget =
+        widget.selected ? AppColors.navy : AppColors.textSecondary;
+    // Zoom hanya untuk menu yang BELUM dipilih
+    final zoom = (_pressed || _hovering) && !widget.selected;
 
     return InkWell(
-      onTap: onTap,
+      onTap: () {
+        _setPressed(false);
+        widget.onTap();
+      },
+      onTapDown: (_) => _setPressed(true),
+      onTapCancel: () => _setPressed(false),
+      onHover: (value) => setState(() => _hovering = value),
+      // Hilangkan efek abu-abu saat ditekan
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      splashFactory: NoSplash.splashFactory,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          // Kotak ini yang diukur pil kaca, jadi zoom-nya di dalam
+          // supaya ukuran pil tidak ikut berubah
           Container(
-            key: pillKey,
+            key: widget.pillKey,
             padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 5),
-            child: TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: iconTarget),
-              duration: const Duration(milliseconds: 250),
-              builder: (context, color, _) {
-                Widget iconWidget = Icon(
-                  selected ? selectedIcon : icon,
-                  color: color,
-                  size: 24,
-                );
-                if (badge > 0) {
-                  iconWidget = Badge.count(count: badge, child: iconWidget);
-                }
-                return iconWidget;
-              },
+            child: AnimatedScale(
+              scale: zoom ? _iconScale : 1.0,
+              duration: _zoomAnim,
+              curve: Curves.easeOutCubic,
+              child: TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: iconTarget),
+                duration: const Duration(milliseconds: 250),
+                builder: (context, color, _) {
+                  Widget iconWidget = Icon(
+                    widget.selected ? widget.selectedIcon : widget.icon,
+                    color: color,
+                    size: 24,
+                  );
+                  if (widget.badge > 0) {
+                    iconWidget =
+                        Badge.count(count: widget.badge, child: iconWidget);
+                  }
+                  return iconWidget;
+                },
+              ),
             ),
           ),
           const SizedBox(height: 2),
-          TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: labelTarget),
-            duration: const Duration(milliseconds: 250),
-            builder: (context, color, _) => Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+          AnimatedScale(
+            scale: zoom ? _labelScale : 1.0,
+            duration: _zoomAnim,
+            curve: Curves.easeOutCubic,
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: labelTarget),
+              duration: const Duration(milliseconds: 250),
+              builder: (context, color, _) => Text(
+                widget.label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight:
+                      widget.selected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
               ),
             ),
           ),
