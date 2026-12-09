@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../data/interntrack_repository.dart';
 import '../data/models.dart';
+import 'glass.dart';
+import 'responsive_layout.dart';
 
 class StudentProfilePage extends StatefulWidget {
   const StudentProfilePage({
@@ -20,7 +22,8 @@ class StudentProfilePage extends StatefulWidget {
   State<StudentProfilePage> createState() => _StudentProfilePageState();
 }
 
-class _StudentProfilePageState extends State<StudentProfilePage> {
+class _StudentProfilePageState extends State<StudentProfilePage>
+    with SingleTickerProviderStateMixin {
   bool _loading = true;
   bool _saving = false;
   bool _uploadingPhoto = false;
@@ -40,6 +43,14 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
   final _phoneCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
 
+  // Animasi beruntun (atur waktunya di DashboardMotion, glass.dart)
+  late final AnimationController _revealCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: DashboardMotion.totalMs),
+    reverseDuration: const Duration(milliseconds: DashboardMotion.exitMs),
+  );
+  bool _closing = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +59,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
 
   @override
   void dispose() {
+    _revealCtrl.dispose();
     _nameCtrl.dispose();
     _headlineCtrl.dispose();
     _bioCtrl.dispose();
@@ -62,6 +74,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
   }
 
   Future<void> _load() async {
+    _revealCtrl.value = 0;
     setState(() {
       _loading = true;
       _error = null;
@@ -86,8 +99,20 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     } catch (e) {
       _error = e.toString();
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        // Isi halaman naik satu per satu setelah data siap
+        _revealCtrl.forward();
+      }
     }
+  }
+
+  /// Tutup halaman: isi turun satu per satu dulu, baru kembali.
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
+    await _revealCtrl.reverse();
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _save() async {
@@ -118,7 +143,10 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Gagal menyimpan: $e'),
+          backgroundColor: AppColors.danger,
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -135,6 +163,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     setState(() => _uploadingPhoto = true);
     try {
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
       final repo = context.read<InternTrackRepository>();
       final url = await repo.uploadProfilePhoto(
         '/student/profile/photo',
@@ -149,176 +178,434 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal unggah foto: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Gagal unggah foto: $e'),
+          backgroundColor: AppColors.danger,
+        ),
       );
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isEditable ? 'Profil Saya' : 'Profil Mahasiswa'),
+  // Dekorasi kolom isian: kaca putih, bentuk pil, ikon di kiri
+  InputDecoration _decoration({
+    required String label,
+    String? hint,
+    IconData? icon,
+    double radius = 28,
+  }) {
+    OutlineInputBorder border(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radius),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      alignLabelWithHint: true,
+      filled: true,
+      fillColor: AppColors.glassField,
+      labelStyle: const TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 14,
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_error!),
-                      const SizedBox(height: 12),
-                      FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
-                    ],
-                  ),
-                )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: widget.isEditable ? _buildEditForm() : _buildReadOnly(),
-                    ),
-                  ),
-                ),
+      floatingLabelStyle: const TextStyle(color: AppColors.navy),
+      hintStyle: const TextStyle(
+        color: AppColors.textMuted,
+        fontSize: 13,
+      ),
+      errorStyle: const TextStyle(color: AppColors.danger),
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, size: 20, color: AppColors.textSecondary),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      border: border(AppColors.border),
+      enabledBorder: border(AppColors.border),
+      focusedBorder: border(AppColors.navy, width: 1.2),
+      errorBorder: border(AppColors.danger),
+      focusedErrorBorder: border(AppColors.danger, width: 1.2),
     );
   }
 
-  Widget _buildEditForm() {
-    final isVerifiedCampus = (_profile?.email ?? '').toLowerCase().endsWith('.ac.id');
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  backgroundImage: (_photoUrl != null && _photoUrl!.isNotEmpty)
-                      ? NetworkImage(_photoUrl!)
-                      : null,
-                  child: (_photoUrl == null || _photoUrl!.isEmpty)
-                      ? const Icon(Icons.person, size: 44, color: Color(0xFF1E3A8A))
-                      : null,
+  // Header kaca: tombol kembali + judul
+  Widget _buildHeader(bool isWide) {
+    return GlassPanel(
+      radius: 0,
+      shadow: false,
+      border: const Border(
+        bottom: BorderSide(color: AppColors.border),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 8),
+      child: SizedBox(
+        height: isWide ? 68 : 56,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Kembali',
+              onPressed: _close,
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.navy,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.isEditable ? 'Profil Saya' : 'Profil Mahasiswa',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isWide ? 18 : 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
                 ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
-                  icon: _uploadingPhoto
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.camera_alt_outlined, size: 18),
-                  label: Text(_uploadingPhoto ? 'Mengunggah...' : 'Ubah Foto Profil'),
-                ),
-                if (isVerifiedCampus)
-                  const Chip(
-                    avatar: Icon(Icons.verified, size: 16, color: Color(0xFF15803D)),
-                    label: Text('Terverifikasi Kampus (.ac.id)'),
-                    backgroundColor: Color(0xFFDCFCE7),
-                  ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _nameCtrl,
-            decoration: const InputDecoration(labelText: 'Nama Lengkap *'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Nama lengkap wajib diisi' : null,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _headlineCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Headline / Ringkasan Singkat',
-              hintText: 'Contoh: Mahasiswa Teknik Informatika | Flutter & Laravel Enthusiast',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _univCtrl,
-            decoration: const InputDecoration(labelText: 'Universitas / Kampus'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _majorCtrl,
-            decoration: const InputDecoration(labelText: 'Jurusan / Program Studi'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _bioCtrl,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Tentang Saya (Deskripsi Diri)',
-              hintText: 'Ceritakan pengalaman, proyek, atau minat magang Anda...',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _skillsCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Keahlian (Skills)',
-              hintText: 'Contoh: Flutter, Dart, Laravel, MySQL, UI/UX',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _availabilityCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Ketersediaan Jam Kosong',
-              hintText: 'Contoh: Senin-Rabu 13.00-17.00, Kamis-Jumat Full',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _portfolioCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Link Portofolio / GitHub / LinkedIn',
-              hintText: 'https://github.com/username',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _phoneCtrl,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'No. HP / WhatsApp'),
-            validator: (v) {
-              if (v != null && v.trim().isNotEmpty && !RegExp(r'^[0-9]+$').hasMatch(v.trim())) {
-                return 'No. HP / WhatsApp harus berupa angka';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _cityCtrl,
-            decoration: const InputDecoration(labelText: 'Domisili / Kota'),
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Text('Simpan Profil'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+
+  Widget _buildBody(bool isWide) {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.navy),
+      );
+    }
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: GlassPanel(
+              radius: 20,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 36,
+                    color: AppColors.danger,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textBody),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _load,
+                    style: AppButtonStyles.navyGlass(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final sidePad = isWide ? 28.0 : 16.0;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(sidePad, isWide ? 28 : 16, sidePad, 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: widget.isEditable
+              ? _buildEditForm(isWide)
+              : _buildReadOnly(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isWide = Breakpoints.isDesktop(context);
+
+    return GlassBackground(
+      // Sediakan animasi beruntun untuk DashboardReveal di halaman ini
+      child: DashboardTransition(
+        open: (builder) =>
+            Navigator.of(context).push<void>(FadeUpRoute<void>(builder: builder)),
+        animation: _revealCtrl,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                _buildHeader(isWide),
+                Expanded(child: _buildBody(isWide)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===================== MODE EDIT =====================
+
+  Widget _buildEditForm(bool isWide) {
+    final isVerifiedCampus =
+        (_profile?.email ?? '').toLowerCase().endsWith('.ac.id');
+    const fieldStyle = TextStyle(color: AppColors.textPrimary, fontSize: 14);
+
+    return Form(
+      key: _formKey,
+      child: DashboardReveal(
+        order: 1,
+        child: GlassPanel(
+          radius: 24,
+          padding: EdgeInsets.all(isWide ? 28 : 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Judul bagian
+              DashboardReveal(
+                order: 2,
+                child: _SectionTitle(
+                  icon: Icons.person_outline_rounded,
+                  title: 'Data Diri',
+                  subtitle: 'Lengkapi profil supaya mitra mengenal Anda.',
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Foto profil
+              DashboardReveal(
+                order: 3,
+                child: Column(
+                  children: [
+                    _AvatarRing(
+                      photoUrl: _photoUrl,
+                      fallbackIcon: Icons.person_rounded,
+                      radius: 44,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
+                      style: AppButtonStyles.navyGlass(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      icon: _uploadingPhoto
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.navy,
+                              ),
+                            )
+                          : const Icon(Icons.camera_alt_outlined, size: 16),
+                      label: Text(
+                        _uploadingPhoto ? 'Mengunggah...' : 'Ubah Foto Profil',
+                      ),
+                    ),
+                    if (isVerifiedCampus) ...[
+                      const SizedBox(height: 10),
+                      const _VerifiedChip(),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              DashboardReveal(
+                order: 4,
+                child: TextFormField(
+                  controller: _nameCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Nama Lengkap *',
+                    icon: Icons.badge_outlined,
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama lengkap wajib diisi'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 4,
+                child: TextFormField(
+                  controller: _headlineCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Headline / Ringkasan Singkat',
+                    hint:
+                        'Contoh: Mahasiswa Teknik Informatika | Flutter & Laravel Enthusiast',
+                    icon: Icons.short_text_rounded,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 5,
+                child: TextFormField(
+                  controller: _univCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Universitas / Kampus',
+                    icon: Icons.school_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 5,
+                child: TextFormField(
+                  controller: _majorCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Jurusan / Program Studi',
+                    icon: Icons.menu_book_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 6,
+                child: TextFormField(
+                  controller: _bioCtrl,
+                  maxLines: 4,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Tentang Saya (Deskripsi Diri)',
+                    hint:
+                        'Ceritakan pengalaman, proyek, atau minat magang Anda...',
+                    radius: 24,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 6,
+                child: TextFormField(
+                  controller: _skillsCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Keahlian (Skills)',
+                    hint: 'Contoh: Flutter, Dart, Laravel, MySQL, UI/UX',
+                    icon: Icons.auto_awesome_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 7,
+                child: TextFormField(
+                  controller: _availabilityCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Ketersediaan Jam Kosong',
+                    hint: 'Contoh: Senin-Rabu 13.00-17.00, Kamis-Jumat Full',
+                    icon: Icons.schedule_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 7,
+                child: TextFormField(
+                  controller: _portfolioCtrl,
+                  keyboardType: TextInputType.url,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Link Portofolio / GitHub / LinkedIn',
+                    hint: 'https://github.com/username',
+                    icon: Icons.link_rounded,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 8,
+                child: TextFormField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'No. HP / WhatsApp',
+                    icon: Icons.phone_outlined,
+                  ),
+                  validator: (v) {
+                    if (v != null &&
+                        v.trim().isNotEmpty &&
+                        !RegExp(r'^[0-9]+$').hasMatch(v.trim())) {
+                      return 'No. HP / WhatsApp harus berupa angka';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 8,
+                child: TextFormField(
+                  controller: _cityCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Domisili / Kota',
+                    icon: Icons.location_city_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Tombol simpan: kaca biru muda
+              DashboardReveal(
+                order: 8,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    style: AppButtonStyles.navyGlass(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    icon: _saving
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.navy,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 18),
+                    label: const Text('Simpan Profil'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===================== MODE LIHAT =====================
 
   Widget _buildReadOnly() {
     final p = _profile!;
@@ -329,168 +616,179 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         .where((e) => e.isNotEmpty)
         .toList();
 
+    final hasDetail = (p.availability?.isNotEmpty ?? false) ||
+        (p.phone?.isNotEmpty ?? false) ||
+        (p.email?.isNotEmpty ?? false) ||
+        (p.portfolioUrl?.isNotEmpty ?? false) ||
+        skillList.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    height: 105,
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFFBAE6FD), Color(0xFF0284C7)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 20,
-                    bottom: -36,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: CircleAvatar(
-                        radius: 36,
-                        backgroundColor: const Color(0xFFEFF6FF),
-                        backgroundImage: (p.photoUrl != null && p.photoUrl!.isNotEmpty)
-                            ? NetworkImage(p.photoUrl!)
-                            : null,
-                        child: (p.photoUrl == null || p.photoUrl!.isEmpty)
-                            ? const Icon(Icons.person, size: 36, color: Color(0xFF1E3A8A))
-                            : null,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 44),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            p.fullName,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                        if (isVerifiedCampus) ...[
-                          const SizedBox(width: 6),
-                          const Icon(Icons.verified, size: 20, color: Color(0xFF0284C7)),
-                        ],
-                      ],
-                    ),
-                    if (p.headline != null && p.headline!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        p.headline!,
-                        style: const TextStyle(color: Color(0xFF475569), fontSize: 14),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (p.city != null && p.city!.isNotEmpty)
-                          _pill(Icons.location_on_outlined, p.city!),
-                        if (p.university != null && p.university!.isNotEmpty)
-                          _pill(Icons.school_outlined, p.university!),
-                        if (p.major != null && p.major!.isNotEmpty)
-                          _pill(Icons.book_outlined, p.major!),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
+        // 1. Kartu utama: banner + foto + nama
+        DashboardReveal(
+          order: 1,
+          child: GlassPanel(
+            radius: 24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Detail & Ketersediaan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const _Banner(),
+                    Positioned(
+                      left: 20,
+                      bottom: -36,
+                      child: _AvatarRing(
+                        photoUrl: p.photoUrl,
+                        fallbackIcon: Icons.person_rounded,
+                        radius: 36,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                if (p.availability != null && p.availability!.isNotEmpty)
-                  _infoRow(Icons.schedule_outlined, 'Jam Kosong', p.availability!),
-                if (p.phone != null && p.phone!.isNotEmpty)
-                  _infoRow(Icons.phone_outlined, 'Kontak', p.phone!),
-                if (p.email != null && p.email!.isNotEmpty)
-                  _infoRow(Icons.email_outlined, 'Email', p.email!),
-                if (p.portfolioUrl != null && p.portfolioUrl!.isNotEmpty)
-                  _infoRow(Icons.link, 'Portofolio', p.portfolioUrl!),
-                if (skillList.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
+                const SizedBox(height: 46),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final skill in skillList)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF3E8FF),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            skill,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF6B21A8),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              p.fullName,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
                           ),
+                          if (isVerifiedCampus) ...[
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.verified,
+                              size: 20,
+                              color: AppColors.link,
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (p.headline != null && p.headline!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          p.headline!,
+                          style: const TextStyle(
+                            color: AppColors.textBody,
+                            fontSize: 14,
+                          ),
                         ),
+                      ],
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (p.city != null && p.city!.isNotEmpty)
+                            _InfoChip(
+                              icon: Icons.location_on_outlined,
+                              text: p.city!,
+                            ),
+                          if (p.university != null && p.university!.isNotEmpty)
+                            _InfoChip(
+                              icon: Icons.school_outlined,
+                              text: p.university!,
+                            ),
+                          if (p.major != null && p.major!.isNotEmpty)
+                            _InfoChip(
+                              icon: Icons.menu_book_outlined,
+                              text: p.major!,
+                            ),
+                        ],
+                      ),
                     ],
                   ),
-                ],
+                ),
               ],
             ),
           ),
         ),
-        if (p.bio != null && p.bio!.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+        // 2. Detail & ketersediaan
+        if (hasDetail) ...[
+          const SizedBox(height: 14),
+          DashboardReveal(
+            order: 2,
+            child: _SectionCard(
+              icon: Icons.info_outline_rounded,
+              title: 'Detail & Ketersediaan',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Tentang Mahasiswa',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    p.bio!,
-                    style: const TextStyle(color: Color(0xFF334155), height: 1.5),
-                  ),
+                  if (p.availability != null && p.availability!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.schedule_outlined,
+                      label: 'Jam Kosong',
+                      value: p.availability!,
+                    ),
+                  if (p.phone != null && p.phone!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.phone_outlined,
+                      label: 'Kontak',
+                      value: p.phone!,
+                    ),
+                  if (p.email != null && p.email!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.email_outlined,
+                      label: 'Email',
+                      value: p.email!,
+                    ),
+                  if (p.portfolioUrl != null && p.portfolioUrl!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.link_rounded,
+                      label: 'Portofolio',
+                      value: p.portfolioUrl!,
+                    ),
+                  if (skillList.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Keahlian',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final skill in skillList)
+                          _InfoChip(text: skill),
+                      ],
+                    ),
+                  ],
                 ],
+              ),
+            ),
+          ),
+        ],
+        // 3. Tentang mahasiswa
+        if (p.bio != null && p.bio!.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          DashboardReveal(
+            order: 3,
+            child: _SectionCard(
+              icon: Icons.person_outline_rounded,
+              title: 'Tentang Mahasiswa',
+              child: Text(
+                p.bio!,
+                style: const TextStyle(
+                  color: AppColors.textBody,
+                  fontSize: 14,
+                  height: 1.6,
+                ),
               ),
             ),
           ),
@@ -498,48 +796,286 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       ],
     );
   }
+}
 
-  Widget _pill(IconData icon, String text) {
+// ===================== KOMPONEN KECIL =====================
+
+/// Judul bagian dengan ikon kaca biru (seperti di form lowongan).
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: GlassDecorations.navy(14),
+          child: Icon(icon, color: AppColors.onBlueGlass, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kartu kaca dengan judul berikon (untuk mode lihat).
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassPanel(
+      radius: 20,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: GlassDecorations.navy(12),
+                child: Icon(icon, size: 18, color: AppColors.onBlueGlass),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Banner biru muda lembut di atas kartu profil.
+class _Banner extends StatelessWidget {
+  const _Banner();
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      height: 105,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xCCDBEAFE), Color(0xCC93C5FD)],
+        ),
+      ),
+    );
+  }
+}
+
+/// Foto profil bulat dengan cincin putih + bayangan biru halus.
+class _AvatarRing extends StatelessWidget {
+  const _AvatarRing({
+    required this.photoUrl,
+    required this.fallbackIcon,
+    required this.radius,
+  });
+
+  final String? photoUrl;
+  final IconData fallbackIcon;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
+
+    return Container(
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.glassLift,
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: AppColors.tint,
+        backgroundImage: hasPhoto ? NetworkImage(photoUrl!) : null,
+        onBackgroundImageError: hasPhoto ? (_, __) {} : null,
+        child: hasPhoto
+            ? null
+            : Icon(fallbackIcon, size: radius, color: AppColors.navy),
+      ),
+    );
+  }
+}
+
+/// Chip pil biru muda (kota, kampus, skill).
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.text, this.icon});
+
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderBlueStrong),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: const Color(0xFF1E3A8A)),
-          const SizedBox(width: 5),
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF1E3A8A),
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: AppColors.navy),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.navy,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _infoRow(IconData icon, String label, String value) {
+/// Chip hijau "Terverifikasi Kampus".
+class _VerifiedChip extends StatelessWidget {
+  const _VerifiedChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.successBg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.verified, size: 15, color: AppColors.successText),
+          SizedBox(width: 6),
+          Text(
+            'Terverifikasi Kampus (.ac.id)',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.successText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris info: ikon, label abu (lebar tetap), isi tebal.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF64748B)),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              icon,
+              size: 16,
+              color: AppColors.navy.withValues(alpha: 0.7),
+            ),
+          ),
           const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14),
-                children: [
-                  TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  TextSpan(text: value),
-                ],
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
               ),
             ),
           ),

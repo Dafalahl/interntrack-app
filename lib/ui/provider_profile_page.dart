@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../data/interntrack_repository.dart';
 import '../data/models.dart';
+import 'glass.dart';
+import 'responsive_layout.dart';
 
 class ProviderProfilePage extends StatefulWidget {
   const ProviderProfilePage({
@@ -20,7 +22,8 @@ class ProviderProfilePage extends StatefulWidget {
   State<ProviderProfilePage> createState() => _ProviderProfilePageState();
 }
 
-class _ProviderProfilePageState extends State<ProviderProfilePage> {
+class _ProviderProfilePageState extends State<ProviderProfilePage>
+    with SingleTickerProviderStateMixin {
   bool _loading = true;
   bool _saving = false;
   bool _uploadingPhoto = false;
@@ -38,6 +41,14 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
   final _websiteCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
 
+  // Animasi beruntun (atur waktunya di DashboardMotion, glass.dart)
+  late final AnimationController _revealCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: DashboardMotion.totalMs),
+    reverseDuration: const Duration(milliseconds: DashboardMotion.exitMs),
+  );
+  bool _closing = false;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +57,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
 
   @override
   void dispose() {
+    _revealCtrl.dispose();
     _companyCtrl.dispose();
     _industryCtrl.dispose();
     _descCtrl.dispose();
@@ -58,6 +70,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
   }
 
   Future<void> _load() async {
+    _revealCtrl.value = 0;
     setState(() {
       _loading = true;
       _error = null;
@@ -80,8 +93,20 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
     } catch (e) {
       _error = e.toString();
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        // Isi halaman naik satu per satu setelah data siap
+        _revealCtrl.forward();
+      }
     }
+  }
+
+  /// Tutup halaman: isi turun satu per satu dulu, baru kembali.
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
+    await _revealCtrl.reverse();
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _save() async {
@@ -110,7 +135,10 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Gagal menyimpan: $e'),
+          backgroundColor: AppColors.danger,
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -127,6 +155,7 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
     setState(() => _uploadingPhoto = true);
     try {
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
       final repo = context.read<InternTrackRepository>();
       final url = await repo.uploadProfilePhoto(
         '/provider/profile/photo',
@@ -141,362 +170,846 @@ class _ProviderProfilePageState extends State<ProviderProfilePage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal unggah foto: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('Gagal unggah foto: $e'),
+          backgroundColor: AppColors.danger,
+        ),
       );
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
     }
   }
 
-  void _copyMapsUrl(String url) {
-    Clipboard.setData(ClipboardData(text: url));
+  void _copy(String text, String message) {
+    Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Link Google Maps disalin ke clipboard.')),
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // Dekorasi kolom isian: kaca putih, bentuk pil, ikon di kiri
+  InputDecoration _decoration({
+    required String label,
+    String? hint,
+    IconData? icon,
+    double radius = 28,
+  }) {
+    OutlineInputBorder border(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(radius),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      alignLabelWithHint: true,
+      filled: true,
+      fillColor: AppColors.glassField,
+      labelStyle: const TextStyle(
+        color: AppColors.textSecondary,
+        fontSize: 14,
+      ),
+      floatingLabelStyle: const TextStyle(color: AppColors.navy),
+      hintStyle: const TextStyle(
+        color: AppColors.textMuted,
+        fontSize: 13,
+      ),
+      errorStyle: const TextStyle(color: AppColors.danger),
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, size: 20, color: AppColors.textSecondary),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      border: border(AppColors.border),
+      enabledBorder: border(AppColors.border),
+      focusedBorder: border(AppColors.navy, width: 1.2),
+      errorBorder: border(AppColors.danger),
+      focusedErrorBorder: border(AppColors.danger, width: 1.2),
+    );
+  }
+
+  // Header kaca: tombol kembali + judul
+  Widget _buildHeader(bool isWide) {
+    return GlassPanel(
+      radius: 0,
+      shadow: false,
+      border: const Border(
+        bottom: BorderSide(color: AppColors.border),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 8),
+      child: SizedBox(
+        height: isWide ? 68 : 56,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Kembali',
+              onPressed: _close,
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.navy,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.isEditable ? 'Profil Perusahaan' : 'Profil Mitra',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isWide ? 18 : 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(bool isWide) {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.navy),
+      );
+    }
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: GlassPanel(
+              radius: 20,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 36,
+                    color: AppColors.danger,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textBody),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _load,
+                    style: AppButtonStyles.navyGlass(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final sidePad = isWide ? 28.0 : 16.0;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(sidePad, isWide ? 28 : 16, sidePad, 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: widget.isEditable
+              ? _buildEditForm(isWide)
+              : _buildReadOnly(),
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isEditable ? 'Profil Perusahaan' : 'Profil Mitra'),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_error!),
-                      const SizedBox(height: 12),
-                      FilledButton(onPressed: _load, child: const Text('Coba Lagi')),
-                    ],
-                  ),
-                )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: widget.isEditable ? _buildEditForm() : _buildReadOnly(),
-                    ),
-                  ),
-                ),
-    );
-  }
+    final isWide = Breakpoints.isDesktop(context);
 
-  Widget _buildEditForm() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
+    return GlassBackground(
+      // Sediakan animasi beruntun untuk DashboardReveal di halaman ini
+      child: DashboardTransition(
+        open: (builder) =>
+            Navigator.of(context).push<void>(FadeUpRoute<void>(builder: builder)),
+        animation: _revealCtrl,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            bottom: false,
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: const Color(0xFFEFF6FF),
-                  backgroundImage: (_photoUrl != null && _photoUrl!.isNotEmpty)
-                      ? NetworkImage(_photoUrl!)
-                      : null,
-                  child: (_photoUrl == null || _photoUrl!.isEmpty)
-                      ? const Icon(Icons.business, size: 44, color: Color(0xFF1E3A8A))
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
-                  icon: _uploadingPhoto
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.camera_alt_outlined, size: 18),
-                  label: Text(_uploadingPhoto ? 'Mengunggah...' : 'Ubah Foto / Logo'),
-                ),
+                _buildHeader(isWide),
+                Expanded(child: _buildBody(isWide)),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _companyCtrl,
-            decoration: const InputDecoration(labelText: 'Nama Perusahaan *'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Nama perusahaan wajib diisi' : null,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _industryCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Bidang Industri',
-              hintText: 'Contoh: Teknologi Informasi, Manufaktur, Keuangan',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _descCtrl,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Tentang Perusahaan',
-              hintText: 'Jelaskan profil singkat perusahaan...',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _cityCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Kota / Daerah',
-              hintText: 'Contoh: Magelang, Yogyakarta',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _addressCtrl,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Alamat Lengkap'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _mapsCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Link Google Maps (Opsional)',
-              hintText: 'https://maps.google.com/...',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _websiteCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Website (Opsional)',
-              hintText: 'https://perusahaan.com',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _phoneCtrl,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'Kontak / Telepon (Opsional)'),
-            validator: (v) {
-              if (v != null && v.trim().isNotEmpty && !RegExp(r'^[0-9]+$').hasMatch(v.trim())) {
-                return 'Nomor telepon harus berupa angka';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Text('Simpan Profil'),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildReadOnly() {
-    final p = _profile!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
+  // ===================== MODE EDIT =====================
+
+  Widget _buildEditForm(bool isWide) {
+    const fieldStyle = TextStyle(color: AppColors.textPrimary, fontSize: 14);
+
+    return Form(
+      key: _formKey,
+      child: DashboardReveal(
+        order: 1,
+        child: GlassPanel(
+          radius: 24,
+          padding: EdgeInsets.all(isWide ? 28 : 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    height: 110,
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF1E3A8A), Color(0xFF0284C7)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 20,
-                    bottom: -36,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          width: 72,
-                          height: 72,
-                          color: const Color(0xFFEFF6FF),
-                          child: (p.photoUrl != null && p.photoUrl!.isNotEmpty)
-                              ? Image.network(p.photoUrl!, fit: BoxFit.cover)
-                              : const Icon(Icons.business, size: 36, color: Color(0xFF1E3A8A)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              // Judul bagian
+              DashboardReveal(
+                order: 2,
+                child: _SectionTitle(
+                  icon: Icons.business_outlined,
+                  title: 'Data Perusahaan',
+                  subtitle: 'Profil ini dilihat mahasiswa saat melamar.',
+                ),
               ),
-              const SizedBox(height: 44),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              const SizedBox(height: 24),
+              // Logo perusahaan
+              DashboardReveal(
+                order: 3,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.companyName,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                    _LogoBox(photoUrl: _photoUrl, size: 88),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: _uploadingPhoto ? null : _pickAndUploadPhoto,
+                      style: AppButtonStyles.navyGlass(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      icon: _uploadingPhoto
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.navy,
+                              ),
+                            )
+                          : const Icon(Icons.camera_alt_outlined, size: 16),
+                      label: Text(
+                        _uploadingPhoto ? 'Mengunggah...' : 'Ubah Foto / Logo',
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        if (p.city != null && p.city!.isNotEmpty)
-                          Text(
-                            p.city!,
-                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                          ),
-                        if (p.city != null &&
-                            p.city!.isNotEmpty &&
-                            p.industry != null &&
-                            p.industry!.isNotEmpty)
-                          const Text('•', style: TextStyle(color: Color(0xFF94A3B8))),
-                        if (p.industry != null && p.industry!.isNotEmpty)
-                          Text(
-                            p.industry!,
-                            style: const TextStyle(
-                              color: Color(0xFF0284C7),
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if ((p.mapsUrl != null && p.mapsUrl!.isNotEmpty) ||
-                        (p.website != null && p.website!.isNotEmpty)) ...[
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (p.mapsUrl != null && p.mapsUrl!.isNotEmpty)
-                            FilledButton.icon(
-                              onPressed: () => _copyMapsUrl(p.mapsUrl!),
-                              icon: const Icon(Icons.map_outlined, size: 16),
-                              label: const Text('Salin Link Maps'),
-                            ),
-                          if (p.website != null && p.website!.isNotEmpty)
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                Clipboard.setData(ClipboardData(text: p.website!));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Website disalin ke clipboard.')),
-                                );
-                              },
-                              icon: const Icon(Icons.language_outlined, size: 16),
-                              label: const Text('Salin Website'),
-                            ),
-                        ],
-                      ),
-                    ],
                   ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              DashboardReveal(
+                order: 4,
+                child: TextFormField(
+                  controller: _companyCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Nama Perusahaan *',
+                    icon: Icons.business_outlined,
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama perusahaan wajib diisi'
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 4,
+                child: TextFormField(
+                  controller: _industryCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Bidang Industri',
+                    hint: 'Contoh: Teknologi Informasi, Manufaktur, Keuangan',
+                    icon: Icons.category_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 5,
+                child: TextFormField(
+                  controller: _descCtrl,
+                  maxLines: 4,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Tentang Perusahaan',
+                    hint: 'Jelaskan profil singkat perusahaan...',
+                    radius: 24,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 6,
+                child: TextFormField(
+                  controller: _cityCtrl,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Kota / Daerah',
+                    hint: 'Contoh: Magelang, Yogyakarta',
+                    icon: Icons.location_city_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 6,
+                child: TextFormField(
+                  controller: _addressCtrl,
+                  maxLines: 2,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Alamat Lengkap',
+                    icon: Icons.home_work_outlined,
+                    radius: 24,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 7,
+                child: TextFormField(
+                  controller: _mapsCtrl,
+                  keyboardType: TextInputType.url,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Link Google Maps (Opsional)',
+                    hint: 'https://maps.google.com/...',
+                    icon: Icons.map_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 7,
+                child: TextFormField(
+                  controller: _websiteCtrl,
+                  keyboardType: TextInputType.url,
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Website (Opsional)',
+                    hint: 'https://perusahaan.com',
+                    icon: Icons.language_outlined,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              DashboardReveal(
+                order: 8,
+                child: TextFormField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: fieldStyle,
+                  cursorColor: AppColors.navy,
+                  decoration: _decoration(
+                    label: 'Kontak / Telepon (Opsional)',
+                    icon: Icons.phone_outlined,
+                  ),
+                  validator: (v) {
+                    if (v != null &&
+                        v.trim().isNotEmpty &&
+                        !RegExp(r'^[0-9]+$').hasMatch(v.trim())) {
+                      return 'Nomor telepon harus berupa angka';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Tombol simpan: kaca biru muda
+              DashboardReveal(
+                order: 8,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    style: AppButtonStyles.navyGlass(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    icon: _saving
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.navy,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined, size: 18),
+                    label: const Text('Simpan Profil'),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+      ),
+    );
+  }
+
+  // ===================== MODE LIHAT =====================
+
+  Widget _buildReadOnly() {
+    final p = _profile!;
+    final hasCity = p.city != null && p.city!.isNotEmpty;
+    final hasIndustry = p.industry != null && p.industry!.isNotEmpty;
+    final hasMaps = p.mapsUrl != null && p.mapsUrl!.isNotEmpty;
+    final hasWebsite = p.website != null && p.website!.isNotEmpty;
+
+    final hasDetail = (p.address?.isNotEmpty ?? false) ||
+        (p.contactPhone?.isNotEmpty ?? false) ||
+        hasWebsite ||
+        (p.email?.isNotEmpty ?? false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Kartu utama: banner + logo + nama
+        DashboardReveal(
+          order: 1,
+          child: GlassPanel(
+            radius: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const _Banner(),
+                    Positioned(
+                      left: 20,
+                      bottom: -36,
+                      child: _LogoBox(photoUrl: p.photoUrl, size: 72),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 46),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.companyName,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      if (hasCity || hasIndustry) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (hasCity)
+                              _InfoChip(
+                                icon: Icons.location_on_outlined,
+                                text: p.city!,
+                              ),
+                            if (hasIndustry)
+                              _InfoChip(
+                                icon: Icons.category_outlined,
+                                text: p.industry!,
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (hasMaps || hasWebsite) ...[
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (hasMaps)
+                              FilledButton.icon(
+                                onPressed: () => _copy(
+                                  p.mapsUrl!,
+                                  'Link Google Maps disalin ke clipboard.',
+                                ),
+                                style: AppButtonStyles.navyGlass(
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                ),
+                                icon: const Icon(Icons.map_outlined, size: 16),
+                                label: const Text('Salin Link Maps'),
+                              ),
+                            if (hasWebsite)
+                              OutlinedButton.icon(
+                                onPressed: () => _copy(
+                                  p.website!,
+                                  'Website disalin ke clipboard.',
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  foregroundColor: AppColors.navy,
+                                  backgroundColor: AppColors.glassField,
+                                  side: const BorderSide(
+                                    color: AppColors.borderBlueStrong,
+                                  ),
+                                  shape: const StadiumBorder(),
+                                ),
+                                icon: const Icon(
+                                  Icons.language_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text('Salin Website'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // 2. Tentang perusahaan
         if (p.description != null && p.description!.isNotEmpty) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+          const SizedBox(height: 14),
+          DashboardReveal(
+            order: 2,
+            child: _SectionCard(
+              icon: Icons.business_outlined,
+              title: 'Tentang Perusahaan',
+              child: Text(
+                p.description!,
+                style: const TextStyle(
+                  color: AppColors.textBody,
+                  fontSize: 14,
+                  height: 1.6,
+                ),
+              ),
+            ),
+          ),
+        ],
+        // 3. Detail & kontak
+        if (hasDetail) ...[
+          const SizedBox(height: 14),
+          DashboardReveal(
+            order: 3,
+            child: _SectionCard(
+              icon: Icons.contact_page_outlined,
+              title: 'Detail & Kontak',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Tentang Perusahaan',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    p.description!,
-                    style: const TextStyle(color: Color(0xFF334155), height: 1.5),
-                  ),
+                  if (p.address != null && p.address!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.home_work_outlined,
+                      label: 'Alamat',
+                      value: p.address!,
+                    ),
+                  if (p.contactPhone != null && p.contactPhone!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.phone_outlined,
+                      label: 'Kontak',
+                      value: p.contactPhone!,
+                    ),
+                  if (hasWebsite)
+                    _InfoRow(
+                      icon: Icons.language_outlined,
+                      label: 'Website',
+                      value: p.website!,
+                    ),
+                  if (p.email != null && p.email!.isNotEmpty)
+                    _InfoRow(
+                      icon: Icons.email_outlined,
+                      label: 'Email',
+                      value: p.email!,
+                    ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
         ],
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Detail & Kontak',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ],
+    );
+  }
+}
+
+// ===================== KOMPONEN KECIL =====================
+
+/// Judul bagian dengan ikon kaca biru (seperti di form lowongan).
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: GlassDecorations.navy(14),
+          child: Icon(icon, color: AppColors.onBlueGlass, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
                 ),
-                const SizedBox(height: 12),
-                if (p.address != null && p.address!.isNotEmpty)
-                  _infoRow(Icons.location_on_outlined, 'Alamat', p.address!),
-                if (p.contactPhone != null && p.contactPhone!.isNotEmpty)
-                  _infoRow(Icons.phone_outlined, 'Kontak', p.contactPhone!),
-                if (p.website != null && p.website!.isNotEmpty)
-                  _infoRow(Icons.language_outlined, 'Website', p.website!),
-                if (p.email != null && p.email!.isNotEmpty)
-                  _infoRow(Icons.email_outlined, 'Email', p.email!),
-              ],
-            ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _infoRow(IconData icon, String label, String value) {
+/// Kartu kaca dengan judul berikon (untuk mode lihat).
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
+
+  final IconData icon;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassPanel(
+      radius: 20,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: GlassDecorations.navy(12),
+                child: Icon(icon, size: 18, color: AppColors.onBlueGlass),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Banner biru muda lembut di atas kartu profil.
+class _Banner extends StatelessWidget {
+  const _Banner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 110,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xCCDBEAFE), Color(0xCC93C5FD)],
+        ),
+      ),
+    );
+  }
+}
+
+/// Logo perusahaan kotak sudut bulat, bingkai putih + bayangan biru halus.
+class _LogoBox extends StatelessWidget {
+  const _LogoBox({required this.photoUrl, required this.size});
+
+  final String? photoUrl;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
+    final fallback = Icon(
+      Icons.business_rounded,
+      size: size * 0.5,
+      color: AppColors.navy,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.glassLift,
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: size,
+          height: size,
+          color: AppColors.tint,
+          child: hasPhoto
+              ? Image.network(
+                  photoUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => fallback,
+                )
+              : fallback,
+        ),
+      ),
+    );
+  }
+}
+
+/// Chip pil biru muda (kota, industri).
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.text, this.icon});
+
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderBlueStrong),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: AppColors.navy),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.navy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Baris info: ikon, label abu (lebar tetap), isi tebal.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF64748B)),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              icon,
+              size: 16,
+              color: AppColors.navy.withValues(alpha: 0.7),
+            ),
+          ),
           const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 14),
-                children: [
-                  TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  TextSpan(text: value),
-                ],
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
