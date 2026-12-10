@@ -435,7 +435,8 @@ class _JobsPageState extends State<JobsPage> {
                                   child: _JobCard(
                                     job: job,
                                     isStudent: isStudent,
-                                    isProvider: isProvider,
+                                    isProvider: isProvider &&
+                                      job.providerId == auth.user?.id,
                                     isSubmitting:
                                         apps.submitting || jobs.submitting,
                                     onApply: () =>
