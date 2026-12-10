@@ -106,6 +106,13 @@ class InternTrackRepository {
             .toList(),
       );
 
+  Future<List<JobPosting>> recommendedJobs() async {
+    final res = await api.get('/jobs/recommended');
+    return (res.body['data'] as List)
+        .map((e) => JobPosting.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }    
+
   Future<Fetched<List<JobApplication>>> myApplications() => _cached(
         key: _kApplications,
         fetch: () => api.get('/applications/me'),

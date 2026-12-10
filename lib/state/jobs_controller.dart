@@ -12,6 +12,7 @@ class JobsController extends ChangeNotifier {
 
   UiState<List<JobPosting>> state = const Idle();
   bool submitting = false;
+  List<JobPosting> recommended = [];
   Map<String, String> fieldErrors = {};
 
   List<JobPosting>? get _current => switch (state) {
@@ -34,6 +35,11 @@ class JobsController extends ChangeNotifier {
       );
     } on ApiException catch (e) {
       state = Failure(e.message, previous: _current);
+    }
+    try {
+      recommended = await _repo.recommendedJobs();
+    } on ApiException {
+      recommended = [];
     }
     notifyListeners();
   }
@@ -142,6 +148,7 @@ class JobsController extends ChangeNotifier {
 
   void reset() {
     state = const Idle();
+    recommended = [];
     fieldErrors = {};
     submitting = false;
     notifyListeners();

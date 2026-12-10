@@ -407,6 +407,74 @@ class _JobsPageState extends State<JobsPage> {
                         ),
                         const SizedBox(height: 20),
                       ],
+                      if (isStudent &&
+                          query.isEmpty &&
+                          jobs.recommended.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 18,
+                              color: AppColors.navy,
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Rekomendasi untuk kamu',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Dicocokkan dari skill dan prodi di profilmu.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: spacing,
+                          runSpacing: spacing,
+                          children: [
+                            for (final job in jobs.recommended)
+                              SizedBox(
+                                width: cardWidth,
+                                child: _JobCard(
+                                  job: job,
+                                  isStudent: isStudent,
+                                  isProvider: false,
+                                  isSubmitting:
+                                      apps.submitting || jobs.submitting,
+                                  onApply: () =>
+                                      _showApplyDialog(context, job),
+                                  onDelete: () {},
+                                  onEdit: () {},
+                                  onViewProvider: () => openPage(
+                                    context,
+                                    (_) => ProviderProfilePage(
+                                      providerId: job.providerId,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        const Text(
+                          'Semua Lowongan',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       if (filtered.isEmpty)
                         const DashboardReveal(
                           order: 4,
