@@ -59,6 +59,43 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+    Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+    String? nim,
+    String? prodi,
+  }) async {
+    if (submitting) return false;
+    submitting = true;
+    error = null;
+    fieldErrors = {};
+    notifyListeners();
+
+    try {
+      user = await _repo.register(
+        name: name.trim(),
+        email: email.trim(),
+        password: password,
+        role: role,
+        nim: nim?.trim(),
+        prodi: prodi?.trim(),
+      );
+      return true;
+    } on ValidationException catch (e) {
+      fieldErrors = e.errors.map((k, v) => MapEntry(k, v.first));
+      error = e.message;
+      return false;
+    } on ApiException catch (e) {
+      error = e.message;
+      return false;
+    } finally {
+      submitting = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> handleUnauthorized() async {
     await _repo.clearLocalSession();
     user = null;

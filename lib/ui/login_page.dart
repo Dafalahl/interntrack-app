@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../state/auth_controller.dart';
 import 'glass.dart';
+import 'register_page.dart';
 import 'responsive_layout.dart';
 
 class LoginPage extends StatefulWidget {
@@ -378,6 +379,23 @@ class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
                           ),
                         )
                       : const Text('Masuk ke Akun'),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const RegisterPage()),
+              ),
+              child: Text(
+                'Belum punya akun? Daftar',
+                style: _font(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.navy,
                 ),
               ),
             ),

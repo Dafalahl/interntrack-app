@@ -42,6 +42,33 @@ class InternTrackRepository {
     return user;
   }
 
+    Future<AppUser> register({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+    String? nim,
+    String? prodi,
+  }) async {
+    final res = await api.post('/register', {
+      'name': name,
+      'email': email,
+      'password': password,
+      'role': role,
+      if (role == 'mahasiswa') 'nim': nim,
+      if (role == 'mahasiswa') 'prodi': prodi,
+    });
+
+    final data = res.body['data'] as Map<String, dynamic>;
+    final token = data['token'] as String;
+    api.token = token;
+    await tokens.saveToken(token);
+
+    final user = AppUser.fromJson(data['user'] as Map<String, dynamic>);
+    await store.write(_kUser, jsonEncode(user.toJson()));
+    return user;
+  }
+
   Future<AppUser?> restoreSession() async {
     final t = await tokens.readToken();
     final u = await store.read(_kUser);
